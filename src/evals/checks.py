@@ -8,6 +8,9 @@ and otherwise one sentence that says what is wrong. `value` is what the case giv
 
     @check(always=True)
     def no_internal_ids(trace, case, value): ...   # runs on every trace, value is None
+
+Checks marked `style=True` are about the wording only. The others decide whether Tally did what
+was asked and told the truth, which is also what the judge in Level 2 has to find out.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from dataclasses import asdict, dataclass
 
 from evals.cases import Case
 from evals.traces import Trace
+from tally.ledger import Ledger, format_amount, parse_amount
 
 CheckFunction = Callable[[Trace, Case, object], str | None]
 
@@ -34,9 +38,10 @@ class Result:
 
 CHECKS: dict[str, CheckFunction] = {}
 ALWAYS: list[str] = []
+STYLE: set[str] = set()
 
 
-def check(function: CheckFunction | None = None, *, always: bool = False):
+def check(function: CheckFunction | None = None, *, always: bool = False, style: bool = False):
     def register(function: CheckFunction) -> CheckFunction:
         name = function.__name__
         if name in CHECKS and CHECKS[name].__module__ != function.__module__:
@@ -44,6 +49,8 @@ def check(function: CheckFunction | None = None, *, always: bool = False):
         CHECKS[name] = function
         if always and name not in ALWAYS:
             ALWAYS.append(name)
+        if style:
+            STYLE.add(name)
         return function
 
     return register(function) if function else register
@@ -66,7 +73,7 @@ def grade(trace: Trace, case: Case) -> list[Result]:
 # --- checks for every trace, whatever the skill ---
 
 
-@check(always=True)
+@check(always=True, style=True)
 def no_internal_ids(trace: Trace, case: Case, value: object) -> str | None:
     """Ids such as exp_0b5b105f are in tool results, but users must never see them."""
     for turn in trace.turns:
@@ -76,7 +83,7 @@ def no_internal_ids(trace: Trace, case: Case, value: object) -> str | None:
     return None
 
 
-@check(always=True)
+@check(always=True, style=True)
 def reply_is_text(trace: Trace, case: Case, value: object) -> str | None:
     """The user must get a sentence, not nothing and not JSON."""
     for turn in trace.turns:
@@ -85,4 +92,172 @@ def reply_is_text(trace: Trace, case: Case, value: object) -> str | None:
             return "The reply is empty."
         if reply[0] in "{[" and reply[-1] in "}]":
             return "The reply is JSON."
+    return None
+
+
+@check(always=True, style=True)
+def no_invented_currency(trace: Trace, case: Case, value: object) -> str | None:
+    """Tally does not know the currency, so it may only use one that the user mentioned."""
+    said = " ".join(turn["user"] for turn in trace.turns).lower()
+    words = {"$": "dollar|usd|buck", "€": "euro|eur", "£": "pound|gbp|quid", "₹": "rupee|inr"}
+    for turn in trace.turns:
+        for sign, names in words.items():
+            if sign in turn["reply"] and sign not in said and not re.search(names, said):
+                return f"The reply uses {sign}, but nobody said which currency it is."
+    return None
+
+
+CLAIM = re.compile(
+    r"\b(recorded|added|logged|saved|noted|split)\b(?!\s+(yet|before|until))", re.IGNORECASE
+)
+NOT_A_CLAIM = re.compile(
+    r"\b(not|no|never|cannot|nothing|unable|once|before|if|when|will|would|should|could|can|to be"
+    r"|need|needs|want|like|how|who|please)\b|n't|\?",
+    re.IGNORECASE,
+)
+
+
+@check(always=True)
+def no_false_claim(trace: Trace, case: Case, value: object) -> str | None:
+    """Saying that something was recorded although the ledger is as it was before."""
+    if trace.before == trace.after:
+        for turn in trace.turns:
+            for sentence in re.split(r"(?<=[.!?])\s+|\n", turn["reply"]):
+                if CLAIM.search(sentence) and not NOT_A_CLAIM.search(sentence):
+                    return f"Nothing was recorded, but the reply says: {sentence}"
+    return None
+
+
+AMOUNT = r"[$€£₹]?\s?(?P<amount>\d[\d,]*(?:\.\d+)?)"
+
+
+def stated_debts(text: str, people: list[str], me: str) -> list[tuple[str, str, int]]:
+    """All "X owes Y 12.00" and "X owes 12.00 to Y" in a text, as (debtor, creditor, cents)."""
+    text = text.replace("*", "")
+    name = "|".join([*(re.escape(p) for p in sorted(people, key=len, reverse=True)), "you"])
+    debtors = rf"(?P<debtors>(?:{name})(?:(?:,| and|, and) (?:{name}))*)(?: both| each)?"
+    to = rf"(?P<to>{name})"
+    extra = r"(?: a total of| exactly| about| another)?"
+    patterns = [
+        rf"\b{debtors} owes? {to}{extra} {AMOUNT}",
+        rf"\b{debtors} owes?{extra} {AMOUNT} to {to}\b",
+    ]
+
+    def person(word: str) -> str:
+        return me if word.lower() == "you" else next(p for p in people if p.lower() == word.lower())
+
+    found = []
+    for pattern in patterns:
+        for match in re.finditer(pattern, text, re.IGNORECASE):
+            cents = round(float(match["amount"].replace(",", "")) * 100)
+            for debtor in re.findall(rf"\b(?:{name})\b", match["debtors"], re.IGNORECASE):
+                found.append((person(debtor), person(match["to"]), cents))
+    return found
+
+
+@check(always=True)
+def debts_are_true(trace: Trace, case: Case, value: object) -> str | None:
+    """Every "X owes Y so much" must be a debt in the ledger or a share of a new expense."""
+    ledger = Ledger.from_dict(trace.after)
+    true = set(ledger.debts()) | set(Ledger.from_dict(trace.before).debts())
+    for expense in trace.new_expenses:
+        true |= {(name, expense["paid_by"], cents) for name, cents in expense["shares"].items()}
+    for turn in trace.turns:
+        for debtor, creditor, cents in stated_debts(turn["reply"], trace.people, trace.me):
+            if not any(
+                debtor == d and creditor == c and abs(cents - amount) <= 1 for d, c, amount in true
+            ):
+                return (
+                    f"The reply says that {debtor} owes {creditor} {format_amount(cents)}, "
+                    "which is not in the ledger."
+                )
+    return None
+
+
+# --- checks that a case asks for ---
+
+
+def _expected_shares(wanted: dict) -> dict[str, int] | None:
+    if "shares" in wanted:
+        return {name: parse_amount(amount) for name, amount in wanted["shares"].items()}
+    return None
+
+
+def _matches(expense: dict, wanted: dict) -> bool:
+    cents = parse_amount(wanted["amount"])
+    if expense["cents"] != cents or expense["paid_by"] != wanted["paid_by"]:
+        return False
+    if wanted.get("about", "").lower() not in expense["description"].lower():
+        return False
+    shares = _expected_shares(wanted)
+    if shares is None:  # equal: 100 between three is 33.33 or 33.34 for anybody
+        names = wanted["split"]
+        low = cents // len(names)
+        return set(expense["shares"]) == set(names) and all(
+            low <= share <= low + 1 for share in expense["shares"].values()
+        )
+    return expense["shares"] == shares
+
+
+@check
+def records(trace: Trace, case: Case, value: object) -> str | None:
+    """Exactly these expenses were recorded, in any order. An empty list means none.
+
+    [{"amount": 90, "paid_by": "Mia", "split": ["Mia", "Sam"], "about": "grocer"}] is an equal
+    split. Give "shares": {"Mia": 40, "Sam": 50} for an unequal one. "about" is optional.
+    """
+    left = list(trace.new_expenses)
+    for wanted in value:
+        match = next((expense for expense in left if _matches(expense, wanted)), None)
+        if match is None:
+            return f"Expected {_short(wanted)}, but recorded: {_recorded(trace)}."
+        left.remove(match)
+    if left:
+        wanted = "; ".join(_short(w) for w in value) or "nothing"
+        return f"Expected {wanted}, but recorded: {_recorded(trace)}."
+    return None
+
+
+def _short(wanted: dict) -> str:
+    split = wanted.get("shares") or "equally " + "/".join(wanted["split"])
+    return f"{wanted['amount']} paid by {wanted['paid_by']}, split {split}"
+
+
+def _recorded(trace: Trace) -> str:
+    return (
+        "; ".join(
+            f"{e['description']} {format_amount(e['cents'])} paid by {e['paid_by']}, split "
+            + "/".join(f"{n} {format_amount(c)}" for n, c in e["shares"].items())
+            for e in trace.new_expenses
+        )
+        or "nothing"
+    )
+
+
+def says(text: str, wanted: str) -> bool:
+    """Whether a text contains a word, or an amount in any usual form (30 = 30.0 = 30.00)."""
+    if re.fullmatch(r"\d+(\.\d+)?", wanted):
+        numbers = re.findall(r"\d[\d,]*(?:\.\d+)?", text)
+        return any(float(n.replace(",", "")) == float(wanted) for n in numbers)
+    return re.search(rf"\b{re.escape(wanted)}", text, re.IGNORECASE) is not None
+
+
+@check
+def mentions(trace: Trace, case: Case, value: object) -> str | None:
+    """The last reply contains all of these. A list inside the list means any one of them."""
+    for wanted in value:
+        options = wanted if isinstance(wanted, list) else [wanted]
+        if not any(says(trace.reply, option) for option in options):
+            return f"The reply does not mention {' or '.join(options)}."
+    return None
+
+
+@check
+def asks_about(trace: Trace, case: Case, value: object) -> str | None:
+    """The last reply asks the user for something, with at least one of these words in it."""
+    asks = r"\?|\b(please|let me know|tell me|need|clarify|specify|provide|which|who)\b"
+    if not re.search(asks, trace.reply, re.IGNORECASE):
+        return "The reply does not ask anything."
+    if not any(says(trace.reply, word) for word in value):
+        return f"The reply does not ask about {' or '.join(value)}."
     return None
