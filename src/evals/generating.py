@@ -39,6 +39,12 @@ ANGLES = [
     "Start with who paid or with 'I'.",
     "Start with a word like 'ok', 'so', 'hey' or 'right'.",
 ]
+QUESTION_ANGLES = [
+    "Ask with 'how much'.",
+    "Ask with 'what'.",
+    "Ask a question that starts with 'can you tell me'.",
+    "Start with a word like 'ok', 'so', 'hey' or 'right', then ask.",
+]
 
 SYSTEM = """You write realistic test messages for an app that keeps track of shared expenses.
 You get facts, a style and a hint. Write what this person would really type into the app.
@@ -80,6 +86,7 @@ class Draft:
     must_say: list[str]  # names and amounts that have to be in the message
     expenses: list[dict]
     payer: str | None = None  # who paid, if the message has to say it
+    debt: tuple[str, str] | None = None  # (debtor, creditor), if the message asks about a debt
 
 
 def _amount(rng: random.Random, parts: int = 1) -> str:
@@ -218,6 +225,7 @@ def one_debt(rng: random.Random) -> Draft:
         expect={"records": [], "mentions": [half]},
         must_say=[other],
         expenses=expenses,
+        debt=(debtor, payer),
     )
 
 
@@ -227,8 +235,9 @@ SCENARIOS = {
 }
 
 
+PAID = r"\b(paid|pay|pays|payed|bought|covered|got)\b"
 I_PAID = re.compile(
-    r"\b(i|i've|i have|i just|i already)\s+(\w+\s+)?(paid|pay|payed|bought|covered|got)\b"
+    rf"\b(i|i've|i have|i just|i already)\s+(\w+\s+)?{PAID}"
     r"|\b(on me|my treat|paid by me)\b",
     re.IGNORECASE,
 )
@@ -246,6 +255,19 @@ def problems(message: str, draft: Draft) -> list[str]:
             found.append(f"{name} was not given")
     if draft.payer and bool(I_PAID.search(message)) != (draft.payer == ME):
         found.append(f"it is not clear that {'I' if draft.payer == ME else draft.payer} paid")
+    names = [fact for fact in draft.must_say if not fact[0].isdigit() and fact != draft.payer]
+    if draft.payer and any(re.search(rf"\b{n}\s+{PAID}", message, re.IGNORECASE) for n in names):
+        found.append("more than one person paid")
+    for paid in re.findall(rf"{PAID}\s+(\d[\d,]*(?:\.\d+)?)", message, re.IGNORECASE):
+        if draft.payer and allowed and float(paid[-1].replace(",", "")) != allowed[0]:
+            found.append(f"{paid[-1]} is a share, not what was paid")
+    if draft.debt:
+        debtor, creditor = ("i" if n == ME else n for n in draft.debt)
+        creditor = "me" if creditor == "i" else creditor
+        if not re.search(rf"\b{debtor}\b.*\bowe[sd]?\b.*\b{creditor}\b", message, re.IGNORECASE):
+            found.append(f"it does not ask what {debtor} owes {creditor}")
+        if not re.search(r"\bhow much\b|\bwhat|\?", message, re.IGNORECASE):
+            found.append("it is not a question")
     shared = any("shared equally by everybody" in fact for fact in draft.facts)
     if shared and not re.search(
         r"\b(all|every(one|body)|we|us|our|together|each)\b", message, re.I
@@ -288,7 +310,9 @@ def generate(skill: str, count: int, seed: int, model: Model, start: int = 1):
         persona = personas[(tried // len(makers) + tried) % len(personas)]
         tried += 1
         draft = maker(rng)
-        message = write_message(draft, persona, rng.choice(ANGLES), model)
+        message = write_message(
+            draft, persona, rng.choice(QUESTION_ANGLES if draft.debt else ANGLES), model
+        )
         wrong = problems(message, draft)
         if message in seen:
             wrong.append("the same message exists already")

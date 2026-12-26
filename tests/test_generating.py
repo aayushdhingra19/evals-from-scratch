@@ -92,3 +92,27 @@ def test_everybody_has_to_be_mentioned():
         assert problems(f"{draft.payer} {message}", draft) == [
             "it does not say that everybody shares"
         ]
+
+
+def test_only_one_person_pays_and_pays_all_of_it():
+    draft = SCENARIOS["expenses"][1](random.Random(1))
+    total, mine, theirs, other = draft.must_say
+    good = f"I paid {total} for tea, my part is {mine} and {other} has {theirs}"
+    assert problems(good, draft) == []
+    assert problems(f"{total} for tea, I paid {mine}, {other} paid {theirs}", draft) == [
+        "more than one person paid",
+        f"{mine} is a share, not what was paid",
+        f"{theirs} is a share, not what was paid",
+    ]
+    assert problems(f"tea {total} I paid {mine} {other} {theirs}", draft) == [
+        f"{mine} is a share, not what was paid"
+    ]
+
+
+def test_the_question_has_the_right_direction():
+    drafts = [SCENARIOS["balances"][0](random.Random(seed)) for seed in range(20)]
+    draft = next(d for d in drafts if d.debt[0] == "Mia")
+    other = draft.debt[1]
+    assert problems(f"how much do i owe {other}", draft) == []
+    assert problems(f"what does {other} owe me", draft) == [f"it does not ask what i owes {other}"]
+    assert problems(f"i owe {other}", draft) == ["it is not a question"]
