@@ -62,3 +62,33 @@ def test_problems():
     assert problems(f"I paid {amount}", draft) == [f"{unknown} is missing"]
     assert problems(f"I paid {amount} with {unknown} and Zoe", draft) == ["Zoe was not given"]
     assert "the message is empty" in problems(" ", draft)
+
+
+def test_the_right_person_has_to_pay():
+    drafts = [SCENARIOS["expenses"][0](random.Random(seed)) for seed in range(30)]
+    draft = next(
+        d for d in drafts if d.payer != "Mia" and len(d.expect["records"][0]["split"]) == 2
+    )
+    amount, payer = draft.must_say[:2]
+    assert problems(f"{payer} paid {amount} for tea, for me and {payer}", draft) == []
+    assert problems(f"I paid {amount} for tea, for me and {payer}", draft) == [
+        f"it is not clear that {payer} paid"
+    ]
+
+
+def test_sharing_is_not_paying():
+    draft = SCENARIOS["expenses"][3](random.Random(1))
+    amount, unknown = draft.must_say
+    assert problems(f"tent {amount}, shared by me and {unknown}", draft) == [
+        "it is not clear that I paid"
+    ]
+
+
+def test_everybody_has_to_be_mentioned():
+    drafts = [SCENARIOS["expenses"][2](random.Random(seed)) for seed in range(30)]
+    draft = next(d for d in drafts if d.payer != "Mia")
+    assert problems(f"{draft.payer} paid for tea, we all share it", draft) == []
+    for message in ("paid for tea", "paid for tea, everything was lovely"):
+        assert problems(f"{draft.payer} {message}", draft) == [
+            "it does not say that everybody shares"
+        ]

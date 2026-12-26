@@ -18,7 +18,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--count", type=int, default=20)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--start", type=int, default=1, help="number of the first case")
-    parser.add_argument("--model", choices=list(MODELS), default="gemma-4-e2b")
+    parser.add_argument("--model", choices=list(MODELS), default="qwen3.5-9b")
     parser.add_argument("--out", type=Path, required=True, help="file for the new cases")
 
 

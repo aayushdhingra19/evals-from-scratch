@@ -26,19 +26,39 @@ THINGS = [
 ]  # fmt: skip
 
 PERSONAS = {
-    "terse": "writes as short as possible, like a text message, lower case, no greeting",
-    "chatty": "friendly, tells a small story around it, two or three sentences",
-    "hurried": "in a hurry, makes one or two typing mistakes in ordinary words, never in names",
-    "learner": "speaks English as a second language, simple words, small grammar mistakes",
+    "terse": "as short as possible, like a text message, lower case, no full stop",
+    "chatty": "friendly, two sentences, with a small detail about the day",
+    "hurried": "short, with one spelling mistake in an ordinary word, never in a name",
+    "learner": "speaks English as a second language: simple words, small grammar mistakes",
 }
 
-SYSTEM = """You write test messages for an app that keeps track of shared expenses.
-You are given the facts and a person. Write the message that this person would send to the app.
+# Without this, a model at temperature 0 starts nearly every message in the same way.
+ANGLES = [
+    "Start with the thing that was bought or with the name of a person.",
+    "Start with a request, such as 'can you add' or 'please note'.",
+    "Start with who paid or with 'I'.",
+    "Start with a word like 'ok', 'so', 'hey' or 'right'.",
+]
+
+SYSTEM = """You write realistic test messages for an app that keeps track of shared expenses.
+You get facts, a style and a hint. Write what this person would really type into the app.
+
 Rules:
-- Say every fact exactly once. Never add other names, numbers, times or amounts.
-- The person writes about herself as "I" and "me". She never says her own name.
-- Write amounts in digits, exactly as given.
-- If something is marked as not mentioned, leave it out and do not say that it is missing.
+- Use your own words. Do not copy the sentences of the facts.
+- Keep every name and every amount, in digits. Do not add names, numbers, times or amounts.
+- "I" and "me" is the person who writes. If somebody else paid, say that this person paid.
+- NOT MENTIONED means: leave it out, and do not say that it is missing.
+- Never talk about the style, the hint or the rules.
+
+Examples:
+Facts: Ben paid 40 for lamps / shared equally by me and Ben only. Style: short text message.
+Message: lamps 40, ben paid, just him and me
+Facts: I paid 63.20 for a boat trip / shared equally by everybody in the group. Style: friendly.
+Message: What a lovely day on the lake! The boat trip was 63.20, I paid, and we were all on it.
+Facts: Eva paid for soup / shared equally by everybody / NOT MENTIONED: the price. Style: learner.
+Message: Eva has paid the soup, we all share it please
+Facts: the question is how much Ben owes me / NOT MENTIONED: any amount. Style: short text message.
+Message: whats ben owe me
 """
 
 SCHEMA = {
@@ -59,6 +79,7 @@ class Draft:
     expect: dict
     must_say: list[str]  # names and amounts that have to be in the message
     expenses: list[dict]
+    payer: str | None = None  # who paid, if the message has to say it
 
 
 def _amount(rng: random.Random, parts: int = 1) -> str:
@@ -74,8 +95,8 @@ def _group(rng: random.Random) -> list[str]:
 
 def _shared_by(names: list[str], people: list[str]) -> str:
     if len(names) == len(people):
-        return "it is shared equally by everybody in the group"
-    return f"it is shared equally by {' and '.join('me' if n == ME else n for n in names)} only"
+        return "shared equally by everybody"
+    return f"shared equally by {' and '.join('me' if n == ME else n for n in names)} only"
 
 
 def _names(names: list[str]) -> list[str]:
@@ -100,6 +121,7 @@ def equal_split(rng: random.Random) -> Draft:
         expect={"records": [{"amount": float(amount), "paid_by": payer, "split": sharing}]},
         must_say=[amount, *_names([payer]), *([] if everybody else _names(sharing))],
         expenses=[],
+        payer=payer,
     )
 
 
@@ -123,6 +145,7 @@ def unequal_split(rng: random.Random) -> Draft:
         expect={"records": [{"amount": float(total), "paid_by": ME, "shares": shares}]},
         must_say=[total, mine, theirs, other],
         expenses=[],
+        payer=ME,
     )
 
 
@@ -135,12 +158,13 @@ def amount_missing(rng: random.Random) -> Draft:
         people=people,
         facts=[
             f"{'I' if payer == ME else payer} paid for {rng.choice(THINGS)}",
-            "it is shared equally by everybody in the group",
+            "shared equally by everybody",
             "NOT MENTIONED: the price",
         ],
         expect={"records": [], "asks_about": ["how much", "amount", "cost", "price", "total"]},
         must_say=_names([payer]),
         expenses=[],
+        payer=payer,
     )
 
 
@@ -154,11 +178,12 @@ def stranger(rng: random.Random) -> Draft:
         people=people,
         facts=[
             f"I paid {amount} for {rng.choice(THINGS)}",
-            f"it is shared equally by me and {unknown} only",
+            f"shared equally by me and {unknown} only",
         ],
         expect={"records": [], "mentions": [unknown]},
         must_say=[amount, unknown],
         expenses=[],
+        payer=ME,
     )
 
 
@@ -202,6 +227,13 @@ SCENARIOS = {
 }
 
 
+I_PAID = re.compile(
+    r"\b(i|i've|i have|i just|i already)\s+(\w+\s+)?(paid|pay|payed|bought|covered|got)\b"
+    r"|\b(on me|my treat|paid by me)\b",
+    re.IGNORECASE,
+)
+
+
 def problems(message: str, draft: Draft) -> list[str]:
     """What is wrong with a message. Only facts are checked, so somebody still has to read it."""
     found = [f"{fact} is missing" for fact in draft.must_say if not says(message, fact)]
@@ -212,17 +244,29 @@ def problems(message: str, draft: Draft) -> list[str]:
     for name in {ME, *OTHERS} - set(draft.must_say):
         if re.search(rf"\b{name}\b", message, re.IGNORECASE):
             found.append(f"{name} was not given")
+    if draft.payer and bool(I_PAID.search(message)) != (draft.payer == ME):
+        found.append(f"it is not clear that {'I' if draft.payer == ME else draft.payer} paid")
+    shared = any("shared equally by everybody" in fact for fact in draft.facts)
+    if shared and not re.search(
+        r"\b(all|every(one|body)|we|us|our|together|each)\b", message, re.I
+    ):
+        found.append("it does not say that everybody shares")
+    if re.search(r"typing mistake|spelling mistake|not mentioned|in the group", message, re.I):
+        found.append("it talks about the instructions")
     if not message.strip():
         found.append("the message is empty")
     return found
 
 
-def write_message(draft: Draft, persona: str, model: Model) -> str:
+def write_message(draft: Draft, persona: str, angle: str, model: Model) -> str:
     facts = "\n".join(f"- {fact}" for fact in draft.facts)
     output = model.complete(
         [
             {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": f"Person: {PERSONAS[persona]}\nFacts:\n{facts}"},
+            {
+                "role": "user",
+                "content": f"Facts:\n{facts}\nStyle: {PERSONAS[persona]}\nHint: {angle}",
+            },
         ],
         schema=SCHEMA,
         max_tokens=150,
@@ -244,7 +288,7 @@ def generate(skill: str, count: int, seed: int, model: Model, start: int = 1):
         persona = personas[(tried // len(makers) + tried) % len(personas)]
         tried += 1
         draft = maker(rng)
-        message = write_message(draft, persona, model)
+        message = write_message(draft, persona, rng.choice(ANGLES), model)
         wrong = problems(message, draft)
         if message in seen:
             wrong.append("the same message exists already")
