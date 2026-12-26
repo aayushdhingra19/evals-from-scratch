@@ -61,11 +61,20 @@ class Expense:
 
 
 @dataclass
+class Payment:
+    id: str
+    sender: str
+    receiver: str
+    cents: int
+
+
+@dataclass
 class Ledger:
     me: str
     people: list[str]
     expenses: list[Expense] = field(default_factory=list)
     next_number: int = 1
+    payments: list[Payment] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         lowered = [name.strip().lower() for name in self.people]
@@ -107,6 +116,16 @@ class Ledger:
         self.expenses.append(expense)
         return expense
 
+    def add_payment(self, sender: str, receiver: str, cents: int) -> Payment:
+        sender, receiver = self.person(sender), self.person(receiver)
+        if sender == receiver:
+            raise LedgerError("A payment needs two different people.")
+        if type(cents) is not int or cents <= 0:
+            raise LedgerError("A payment needs a positive number of whole cents.")
+        payment = Payment(self.new_id("pay"), sender, receiver, cents)
+        self.payments.append(payment)
+        return payment
+
     def balances(self) -> dict[str, int]:
         """What each person is owed (positive) or owes (negative) in total."""
         net = dict.fromkeys(self.people, 0)
@@ -114,10 +133,29 @@ class Ledger:
             net[expense.paid_by] += expense.cents
             for name, share in expense.shares.items():
                 net[name] -= share
+        for payment in self.payments:
+            net[payment.sender] += payment.cents
+            net[payment.receiver] -= payment.cents
         return net
 
+    def settlement(self) -> list[tuple[str, str, int]]:
+        """Pay the largest creditor from the largest debt until everyone is even."""
+        net = self.balances()
+        transfers = []
+        while any(net.values()):
+            sender = min(net, key=net.get)
+            receiver = max(net, key=net.get)
+            cents = min(-net[sender], net[receiver])
+            transfers.append((sender, receiver, cents))
+            net[sender] += cents
+            net[receiver] -= cents
+        return transfers
+
     def debts(self) -> list[tuple[str, str, int]]:
-        """(debtor, creditor, cents) for every pair, after setting mutual debts off."""
+        """(debtor, creditor, cents) per pair before payments, then net transfers."""
+        # A payment may settle a chain indirectly. Use group totals from then on.
+        if self.payments:
+            return self.settlement()
         owed: dict[tuple[str, str], int] = {}
         for expense in self.expenses:
             for name, share in expense.shares.items():
@@ -139,5 +177,7 @@ class Ledger:
 
     @classmethod
     def from_dict(cls, data: dict) -> Ledger:
-        rest = {key: value for key, value in data.items() if key != "expenses"}
-        return cls(**rest, expenses=[Expense(**e) for e in data.get("expenses", [])])
+        rest = data.copy()
+        expenses = [Expense(**e) for e in rest.pop("expenses", [])]
+        payments = [Payment(**p) for p in rest.pop("payments", [])]
+        return cls(**rest, expenses=expenses, payments=payments)
