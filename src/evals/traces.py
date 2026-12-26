@@ -26,6 +26,9 @@ class Trace:
     turns: list[dict]  # from Assistant.send: user, steps, reply ("" after a crash), seconds
     after: dict  # the ledger after the conversation
     error: str | None = None  # set when the program itself failed
+    experiment: str | None = None
+    user: str | None = None
+    variant: str | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)

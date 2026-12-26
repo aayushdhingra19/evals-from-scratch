@@ -9,6 +9,46 @@ def test_stable_balanced_independent_assignments():
             assert 1100 < pairs.count((a, b)) < 1400
 
 
+def test_chat_experiment(tmp_path, monkeypatch):
+    from helpers import say
+
+    from evals.cases import read_jsonl
+    from evals.traces import Trace
+    from tally import assistant, cli
+    from tally.models import ScriptedModel
+
+    monkeypatch.setattr(cli, "HOME", tmp_path)
+    monkeypatch.setattr(cli, "LocalModel", lambda _: ScriptedModel([say("Hello")]))
+    monkeypatch.setattr(assistant, "load_prompt", lambda version: version)
+    for i in range(10):
+        inputs = iter(["Hi", ""])
+        monkeypatch.setattr("builtins.input", lambda _, inputs=inputs: next(inputs))
+        assert (
+            cli.main(
+                [
+                    "chat",
+                    "--ledger",
+                    str(tmp_path / str(i)),
+                    "--people",
+                    "Sam",
+                    "--me",
+                    "Mia",
+                    "--experiment",
+                    "demo",
+                    "--user",
+                    str(i),
+                ]
+            )
+            == 0
+        )
+    traces = [Trace(**row) for row in read_jsonl(tmp_path / "traces.jsonl")]
+    assert {t.prompt for t in traces} == {"v1", "v2"}
+    for i, t in enumerate(traces):
+        assert t.experiment == "demo" and t.user == str(i)
+        assert t.variant == assign(str(i), "demo")
+        assert t.prompt == {"A": "v1", "B": "v2"}[t.variant]
+
+
 def test_analysis_counts_first_answer_per_user(tmp_path, capsys):
     from evals.cases import write_jsonl
     from evals.cli import main
