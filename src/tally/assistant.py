@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from importlib import resources
 
 from tally.ledger import Ledger, LedgerError
 from tally.models import Model
 from tally.skills import Tool, all_tools
 
+Guard = Callable[[dict], dict[str, str]]
 DEFAULT_PROMPT = "v1"
 MAX_STEPS = 5
 GAVE_UP = "Sorry, I could not finish that. Please try again in other words."
@@ -57,7 +59,15 @@ def action_schema(tools: dict[str, Tool]) -> dict:
 class Assistant:
     """One conversation about one ledger."""
 
-    def __init__(self, model: Model, ledger: Ledger, prompt: str = DEFAULT_PROMPT):
+    def __init__(
+        self,
+        model: Model,
+        ledger: Ledger,
+        prompt: str = DEFAULT_PROMPT,
+        *,
+        guard: Guard | None = None,
+    ):
+        self.guard = guard
         self.model = model
         self.ledger = ledger
         self.tools = all_tools()
@@ -78,6 +88,7 @@ class Assistant:
         started = time.perf_counter()
         try:
             turn["reply"] = self._answer(turn["steps"])
+            self._review(turn)
         finally:
             turn["seconds"] = round(time.perf_counter() - started, 2)
         return turn
@@ -98,6 +109,17 @@ class Assistant:
         reply = GAVE_UP if self.ledger.to_dict() == before else GAVE_UP_CHANGED
         self.messages.append({"role": "assistant", "content": json.dumps({"reply": reply})})
         return reply
+    def _review(self, turn: dict) -> None:
+        if self.guard and (failures := self.guard(turn)):
+            turn["guarded"] = list(failures)
+            feedback = "Rewrite only your reply. Do not call tools. " + " ".join(failures.values())
+            messages = [*self.messages, {"role": "user", "content": feedback}]
+            output = self.model.complete(messages, schema=action_schema({})["anyOf"][0])
+            # Even a model that ignores the reply schema cannot dispatch another tool.
+            turn["reply"] = self._parse(output).get("reply", "")
+            if not turn["reply"] or self.guard(turn):
+                turn["reply"] = "Sorry, I could not verify my reply."
+            self.messages[-1]["content"] = json.dumps({"reply": turn["reply"]})
 
     def _parse(self, output: str) -> dict:
         """A cut-off or malformed output counts as a call that failed, so the model can retry."""

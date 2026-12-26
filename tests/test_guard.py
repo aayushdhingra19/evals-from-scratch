@@ -1,0 +1,49 @@
+import pytest
+from helpers import add, make_case, say
+
+from evals.running import execute
+from tally.models import ScriptedModel
+
+
+@pytest.mark.parametrize("retry", [say("Saved."), say("exp_12345678"), add(90, ["Mia", "Sam"])])
+def test_guard_rewrites_only_the_reply(tmp_path, monkeypatch, retry):
+    monkeypatch.setattr("evals.runs.RUNS", tmp_path)
+    model = ScriptedModel([add(90, ["Mia", "Sam"]), say("exp_12345678"), retry])
+    run = execute([make_case()], model, "v1", "protected", guard=True)
+    trace = run.traces[0]
+    assert not trace.error
+    assert len(trace.after["expenses"]) == len(trace.steps) == 1
+    assert trace.turns[0]["guarded"] == ["no_internal_ids"]
+    assert trace.reply == (
+        "Saved." if retry == say("Saved.") else "Sorry, I could not verify my reply."
+    )
+    assert "internal id" in model.requests[-1][-1]["content"]
+    assert run.meta["guard"] is True
+
+
+def test_guard_keeps_only_final_reply_in_chat():
+    from tally.assistant import Assistant
+
+    model = ScriptedModel([say(" "), say("What amount?"), say("Thanks.")])
+    assistant = Assistant(
+        model,
+        make_case().ledger(),
+        guard=lambda turn: {} if turn["reply"] else {"empty": "Missing text"},
+    )
+    assert assistant.send("Hello")["guarded"] == ["empty"]
+    assert "guarded" not in assistant.send("Five.")
+    assert len(model.requests[-1]) == 4
+    assert "What amount?" in model.requests[-1][-2]["content"]
+
+
+def test_resume_cannot_mix_guard_modes(tmp_path, monkeypatch):
+    monkeypatch.setattr("evals.runs.RUNS", tmp_path)
+
+    class Stop(ScriptedModel):
+        def complete(self, *args, **kwargs):
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        execute([make_case()], Stop([]), "v1", "partial", guard=True)
+    with pytest.raises(ValueError, match="guard"):
+        execute([make_case()], ScriptedModel([]), "v1", "partial")
