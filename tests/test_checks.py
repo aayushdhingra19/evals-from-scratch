@@ -179,7 +179,9 @@ def perfect_answer(case):
     return [*outputs, say(f"Please look: {'; '.join(words)}.")]
 
 
-@pytest.mark.parametrize("case", load_cases(), ids=lambda case: case.id)
+# `perfect_answer` knows the checks of these two suites. A suite with checks of its own
+# brings its own perfect answers, in its own test file.
+@pytest.mark.parametrize("case", load_cases(["expenses", "balances"]), ids=lambda case: case.id)
 def test_a_perfect_answer_passes(case):
     trace = play(case, *perfect_answer(case))
     problems = [r.detail for r in grade(trace, case) if not r.passed]
