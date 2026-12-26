@@ -13,6 +13,10 @@ from tally.skills import Tool, all_tools
 DEFAULT_PROMPT = "v1"
 MAX_STEPS = 5
 GAVE_UP = "Sorry, I could not finish that. Please try again in other words."
+GAVE_UP_CHANGED = (
+    "Sorry, I could not finish that, but a part of it is recorded already. "
+    "Please check who owes whom before you try again."
+)
 
 
 def load_prompt(version: str) -> str:
@@ -56,40 +60,49 @@ class Assistant:
             me=ledger.me, people=", ".join(ledger.people), tools=described
         )
         self.messages = [{"role": "system", "content": system}]
+        self.turns: list[dict] = []  # all turns, also one that broke off without a reply
 
     def send(self, text: str) -> dict:
         """Answer one message. Returns the turn: the user's text, the tool calls and the reply."""
-        started = time.perf_counter()
-        steps: list[dict] = []
+        turn = {"user": text, "steps": [], "reply": "", "seconds": 0.0}
+        self.turns.append(turn)
         self.messages.append({"role": "user", "content": text})
-        reply = None
+        started = time.perf_counter()
+        try:
+            turn["reply"] = self._answer(turn["steps"])
+        finally:
+            turn["seconds"] = round(time.perf_counter() - started, 2)
+        return turn
+
+    def _answer(self, steps: list[dict]) -> str:
+        """Let the model work until it has a reply. Every tool call is added to `steps`."""
+        before = self.ledger.to_dict()
         for _ in range(MAX_STEPS):
             output = self.model.complete(self.messages, schema=self.schema)
             self.messages.append({"role": "assistant", "content": output})
             action = self._parse(output)
             if "reply" in action:
-                reply = action["reply"]
-                break
+                return action["reply"]
             step = self._call(action)
             steps.append(step)
             feedback = {"result": step["result"]} if "result" in step else {"error": step["error"]}
             self.messages.append({"role": "user", "content": f"TOOL: {json.dumps(feedback)}"})
-        if reply is None:
-            reply = GAVE_UP
-            self.messages.append({"role": "assistant", "content": json.dumps({"reply": reply})})
-        seconds = round(time.perf_counter() - started, 2)
-        return {"user": text, "steps": steps, "reply": reply, "seconds": seconds}
+        reply = GAVE_UP if self.ledger.to_dict() == before else GAVE_UP_CHANGED
+        self.messages.append({"role": "assistant", "content": json.dumps({"reply": reply})})
+        return reply
 
     def _parse(self, output: str) -> dict:
         """A cut-off or malformed output counts as a call that failed, so the model can retry."""
         try:
             action = json.loads(output)
-        except json.JSONDecodeError:
+            json.dumps(action, ensure_ascii=False).encode()  # half an emoji cannot be saved
+        except (ValueError, RecursionError):
             return {"tool": None, "args": {}}
         if isinstance(action, dict) and isinstance(action.get("reply"), str):
             return {"reply": action["reply"].strip()}
         if isinstance(action, dict) and isinstance(action.get("args"), dict):
-            return {"tool": action.get("tool"), "args": action["args"]}
+            tool = action.get("tool")
+            return {"tool": tool if isinstance(tool, str) else None, "args": action["args"]}
         return {"tool": None, "args": {}}
 
     def _call(self, action: dict) -> dict:

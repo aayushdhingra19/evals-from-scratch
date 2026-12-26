@@ -1,7 +1,10 @@
+import subprocess
+import sys
+
 import pytest
 from helpers import add, make_case, play, say
 
-from evals import cases, labels, runs
+from evals import cases, cli, labels, runs
 from evals.checks import CHECKS, check, grade
 from evals.cli import main
 from evals.runs import Run, load_run, result_row, run_names
@@ -80,6 +83,13 @@ def test_runs_are_saved_and_listed(tmp_path, monkeypatch):
         load_run("../x")
 
 
+def test_no_run_is_called_like_the_chats():
+    """The traces of `tally chat` have ids such as live/20260101-120000."""
+    with pytest.raises(ValueError, match="tally chat"):
+        runs.check_name("live")
+    assert runs.check_name("live-2") == "live-2"
+
+
 def test_newest_label_counts(tmp_path, monkeypatch):
     monkeypatch.setattr(labels, "LABELS", tmp_path)
     labels.add_label("mia", "r/1", True)
@@ -89,6 +99,28 @@ def test_newest_label_counts(tmp_path, monkeypatch):
     assert labels.load_labels("sam") == {} and labels.labellers() == ["mia"]
     with pytest.raises(ValueError):
         labels.label_file("../mia")
+
+
+def test_a_label_file_without_a_last_line_break_is_not_damaged(tmp_path, monkeypatch):
+    monkeypatch.setattr(labels, "LABELS", tmp_path)
+    labels.add_label("mia", "r/1", True)
+    path = labels.label_file("mia")
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8")
+    labels.add_label("mia", "r/2", True)
+    assert set(labels.load_labels("mia")) == {"r/1", "r/2"}
+
+
+def test_the_checks_of_all_suites_are_loaded(tmp_path, monkeypatch):
+    """A check with always=True counts for every trace, whichever suite is being run."""
+    for skill in ("one", "two"):
+        (tmp_path / skill).mkdir()
+        (tmp_path / skill / "cases.jsonl").write_text("", encoding="utf-8")
+    (tmp_path / "two" / "checks.py").write_text("", encoding="utf-8")
+    loaded = []
+    monkeypatch.setattr(cases, "SUITES", tmp_path)
+    monkeypatch.setattr(cases.importlib, "import_module", loaded.append)
+    assert cases.load_cases(["one"]) == []
+    assert loaded == ["evals.suites.two.checks"]
 
 
 def test_all_suites_are_valid():
@@ -102,6 +134,29 @@ def test_cases_need_text_and_a_known_source():
         make_case(turns=[" "])
     with pytest.raises(ValueError):
         make_case(source="guess")
+
+
+@pytest.mark.parametrize("lines", [1, 20_000])
+def test_a_reader_that_stops_early_is_not_an_error(lines):
+    """`evals show r | head -1`: head closes the pipe while there is still something to print."""
+    code = (
+        "import sys; from evals import cli; from evals.commands import cases as c; "
+        f"c.run = lambda args: print('x\\n' * {lines}) or 0; "
+        "sys.stdin.readline(); sys.exit(cli.main(['cases']))"
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-c", code],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    process.stdout.close()
+    process.stdin.write("go\n")
+    process.stdin.close()
+    assert process.stderr.read() == ""
+    process.stderr.close()
+    assert process.wait(timeout=30) == cli.PIPE_CLOSED
 
 
 def test_cli(capsys):

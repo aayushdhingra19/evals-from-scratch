@@ -59,6 +59,9 @@ class Model(Protocol):
 
     name: str
 
+    def load(self) -> None:
+        """Get ready. Raises an error if the model cannot be used at all."""
+
     def complete(self, messages: list[dict], *, schema: dict, max_tokens: int = 400) -> str: ...
 
 
@@ -70,6 +73,9 @@ class ScriptedModel:
     def __init__(self, outputs: Iterable[str | dict]):
         self.outputs = [o if isinstance(o, str) else json.dumps(o) for o in outputs]
         self.requests: list[list[dict]] = []
+
+    def load(self) -> None:
+        pass
 
     def complete(self, messages: list[dict], *, schema: dict, max_tokens: int = 400) -> str:
         self.requests.append([dict(message) for message in messages])
@@ -127,6 +133,10 @@ class LocalModel:
             bos_token=piece(self._llm.token_bos()),
             eos_token=piece(self._llm.token_eos()),
         )
+
+    def load(self) -> None:
+        """Read the file into memory now, not at the first message."""
+        _ = self._template
 
     def _tokens(self, messages: list[dict]) -> list[int]:
         clean = [{**m, "content": _neutralise(m["content"])} for m in messages]

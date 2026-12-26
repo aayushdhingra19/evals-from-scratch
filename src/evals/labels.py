@@ -42,6 +42,9 @@ def add_label(person: str, trace_id: str, passed: bool, critique: str = "") -> d
     }
     path = label_file(person)
     path.parent.mkdir(parents=True, exist_ok=True)
+    # Editors may leave out the last line break. Then two labels would end up on one line.
+    unfinished = path.exists() and path.read_bytes()[-1:] not in (b"", b"\n")
     with path.open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write("\n" if unfinished else "")
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
     return row

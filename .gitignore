@@ -6,3 +6,6 @@ __pycache__/
 dist/
 # Local data of the program: models, your ledger, your own traces
 .tally/
+# Files that are still being written
+*.part
+runs/*/partial.jsonl

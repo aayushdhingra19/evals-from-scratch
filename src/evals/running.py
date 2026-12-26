@@ -15,6 +15,7 @@ from pathlib import Path
 from evals.cases import Case, load_cases, write_jsonl
 from evals.checks import CHECKS, grade
 from evals.comparing import same_ledger, same_texts
+from evals.labels import labellers, load_labels
 from evals.runs import Run, result_row
 from evals.tables import cut
 from evals.traces import Trace, record
@@ -91,6 +92,10 @@ def _progress(number: int, total: int, trace: Trace, row: dict) -> str:
     return cut(f"{line}: {failed}" if failed else line)
 
 
+def _labelled_by(name: str) -> list[str]:
+    return [p for p in labellers() if any(i.startswith(f"{name}/") for i in load_labels(p))]
+
+
 def execute(
     cases: list[Case], model: Model, prompt: str, name: str, *, replace: bool = False
 ) -> Run:
@@ -98,6 +103,11 @@ def execute(
     run = Run(name, {})
     if (run.folder / "meta.json").exists() and not replace:
         raise ValueError(f"run {name!r} exists already. Use another name, or --replace.")
+    if people := _labelled_by(name):  # a label names its trace by run and case
+        raise ValueError(
+            f"run {name!r} has labels by {', '.join(people)}, which would then belong to other "
+            "conversations. Use another name."
+        )
     if not cases:
         raise ValueError("there are no cases to run")
     for case in cases:  # find mistakes now, not after half an hour
@@ -110,6 +120,8 @@ def execute(
     done = {trace.case_id: trace for trace in traces}
     if done:
         print(f"continuing {name}: {len(done)} of {len(cases)} cases are done", file=sys.stderr)
+    if len(done) < len(cases):
+        model.load()  # a model that cannot be loaded must not look like one that fails every case
     try:
         for number, case in enumerate(cases, 1):
             if case.id in done:

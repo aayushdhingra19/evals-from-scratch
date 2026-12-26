@@ -76,15 +76,20 @@ def suite_names() -> list[str]:
 
 
 def load_cases(skills: list[str] | None = None) -> list[Case]:
-    """The cases of the given suites, or of all. Also registers the checks they need."""
+    """The cases of the given suites, or of all.
+
+    The checks of all suites are registered, because a check with always=True in one suite counts
+    for the traces of the others too.
+    """
     known = suite_names()
     for skill in skills or []:
         if skill not in known:
             raise ValueError(f"no suite {skill!r}; there are: {', '.join(known)}")
-    cases = []
-    for skill in skills or known:
+    for skill in known:
         if (SUITES / skill / "checks.py").exists():
             importlib.import_module(f"evals.suites.{skill}.checks")
+    cases = []
+    for skill in skills or known:
         for row in read_jsonl(SUITES / skill / "cases.jsonl"):
             case = Case(**row)
             if case.skill != skill:

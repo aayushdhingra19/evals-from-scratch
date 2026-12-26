@@ -5,7 +5,7 @@ import json
 import pytest
 from helpers import add, make_case, say
 
-from evals import cases, running, runs
+from evals import cases, labels, running, runs
 from evals.cli import main
 from evals.commands import run as run_command
 from evals.runs import load_run
@@ -104,6 +104,30 @@ def test_nothing_to_run_and_unknown_checks_stop_before_the_model(runs_folder):
     assert not (runs_folder / "r").exists()
 
 
+def test_a_model_that_cannot_be_loaded_is_not_a_result(runs_folder):
+    class Broken(ScriptedModel):
+        def load(self):
+            raise ValueError("Failed to load model from file")
+
+    with pytest.raises(ValueError, match="Failed to load"):
+        execute(three_cases(), Broken([]))
+    assert not (runs_folder / "r" / "meta.json").exists()
+    execute(three_cases(), ScriptedModel([say("a"), say("b"), say("c")]))
+    assert len(load_run("r").traces) == 3
+
+
+def test_a_labelled_run_is_not_replaced(tmp_path, monkeypatch):
+    """Labels name a trace by run and case, so they would move to other conversations."""
+    monkeypatch.setattr(labels, "LABELS", tmp_path / "labels")
+    execute(three_cases()[:1], ScriptedModel([say("old")]))
+    labels.add_label("mia", "r/c-1", True)
+    labels.add_label("sam", "r-2/c-1", True)
+    with pytest.raises(ValueError, match="mia"):
+        execute(three_cases()[:1], ScriptedModel([say("new")]), replace=True)
+    assert load_run("r").traces[0].reply == "old"
+    execute(three_cases()[:1], ScriptedModel([say("x")]), name="r-3")
+
+
 def test_run_command(monkeypatch, capsys):
     monkeypatch.setattr(run_command, "load_cases", lambda skills: three_cases())
     outputs = [say("a"), say("")]
@@ -163,6 +187,17 @@ def test_show(capsys):
     assert max(map(len, capsys.readouterr().out.splitlines())) <= 100
     assert main(["show", "r", "--case", "nope"]) == 2
     assert main(["show", "nope"]) == 2
+
+
+def test_show_a_crashed_conversation(capsys):
+    case = make_case(id="c-1", turns=["a", "why did this crash"])
+    execute([case], ScriptedModel([say("x")]))
+    capsys.readouterr()
+    for options in (["--failed"], ["--case", "c-1"]):
+        assert main(["show", "r", *options]) == 0
+        out = capsys.readouterr().out
+        assert "why did this crash" in out and "AssertionError" in out
+        assert out.count("reply:") == 1  # there was no second one
 
 
 def test_show_an_empty_run(capsys):

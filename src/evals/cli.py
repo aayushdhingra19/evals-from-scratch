@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import os
 import pkgutil
 import sys
 
 from evals import commands
+
+PIPE_CLOSED = 141  # what a shell reports for a program whose reader has gone (128 + SIGPIPE)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,7 +25,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        return args.run(args)
+        code = args.run(args)
+        sys.stdout.flush()  # what is still in the buffer can fail too
+        return code
+    except BrokenPipeError:  # for example `evals show r | head`
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return PIPE_CLOSED
     except (FileNotFoundError, ValueError) as error:
         print(f"evals: {error}", file=sys.stderr)
         return 2
