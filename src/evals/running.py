@@ -14,7 +14,7 @@ from pathlib import Path
 
 from evals.cases import Case, load_cases, write_jsonl
 from evals.checks import CHECKS, grade
-from evals.comparing import same_texts
+from evals.comparing import same_ledger, same_texts
 from evals.runs import Run, result_row
 from evals.tables import cut
 from evals.traces import Trace, record
@@ -152,7 +152,7 @@ def _why_not_gradable(trace: Trace, case: Case | None) -> str | None:
         return "the case no longer exists"
     texts = [turn["user"] for turn in trace.turns]
     same = same_texts(texts, trace.error is None, case.turns, True)
-    if not same or case.ledger().to_dict() != trace.before:
+    if not same or not same_ledger(case.ledger().to_dict(), trace.before):
         return "the conversation of the case has changed"
     return None
 

@@ -7,6 +7,7 @@ import random
 from dataclasses import dataclass
 
 from evals.runs import Run
+from tally.ledger import Ledger
 
 
 def mcnemar_p(fixed: int, broken: int) -> float:
@@ -41,6 +42,11 @@ def same_texts(first: list[str], first_complete: bool, second: list[str], second
     return not (first_complete if len(first) < len(second) else second_complete)
 
 
+def same_ledger(first: dict, second: dict) -> bool:
+    """Compare stored ledgers as ledgers, so that a field added later does not make them differ."""
+    return Ledger.from_dict(first) == Ledger.from_dict(second)
+
+
 @dataclass(frozen=True)
 class Pair:
     """The two result rows of one case."""
@@ -71,7 +77,7 @@ def pair(old: Run, new: Run) -> tuple[list[Pair], dict[str, list[str]]]:
             [turn["user"] for turn in b.turns],
             b.error is None,
         )
-        if texts and a.before == b.before:
+        if texts and same_ledger(a.before, b.before):
             pairs.append(Pair(a_row, b_row))
         else:
             left_out["the conversation differs"].append(case_id)

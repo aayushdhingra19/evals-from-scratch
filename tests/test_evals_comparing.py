@@ -93,3 +93,13 @@ def test_nothing_in_common(capsys):
     assert main(["compare", "old", "new", "--max-drop", "5"]) == 2
     assert "only in old: a" in capsys.readouterr().out
     assert main(["compare", "old", "nope"]) == 2
+
+
+def test_ledgers_stay_the_same_when_a_field_is_added_later():
+    from evals.comparing import same_ledger
+    from tally.ledger import Ledger
+
+    new = Ledger("Mia", ["Mia", "Sam"]).to_dict()
+    old = {key: value for key, value in new.items() if key != "next_number"}  # has a default
+    assert old != new and same_ledger(old, new)
+    assert not same_ledger(old, {**new, "people": ["Mia", "Ana"]})
