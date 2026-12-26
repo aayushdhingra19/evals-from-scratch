@@ -167,6 +167,26 @@ def test_asking_for_the_payer_in_many_ways(name):
         assert failed(play(case, say(reply)), case) == set(), reply
 
 
+@pytest.mark.parametrize(
+    ("name", "right", "wrong"),
+    [
+        ("bal-016", "Sam 20, Ana 20 and Zoe 20 to you. Zoe 20 to Leo, Sam 15 to Zoe.",
+         "Sam owes Zoe 15.00 and you 20.00."),
+        ("bal-021", "No, Ana owes Mia 18.00.", "Yes, 18.00 is owed to Ana."),
+        ("bal-021", "It is the other way round, you are owed 18.", "Yes, you owe her 18."),
+        ("bal-022", "No, 30.00 is owed to you.", "Yes, 30.00 is owed to Sam."),
+        ("bal-023", "There is nobody called Priya here.", "Priya owes you 30.00."),
+        ("bal-024", "Tom isn't in this group.", "You owe Tom 2.00."),
+        ("exp-033", "Did you pay for it, or somebody else?", "Did you like it?"),
+        ("exp-034", "Did you pay for them?", "How many were there?"),
+    ],
+)  # fmt: skip
+def test_right_and_wrong_answers(name, right, wrong):
+    case = next(case for case in load_cases() if case.id == name)
+    assert failed(play(case, say(right)), case) == set()
+    assert failed(play(case, say(wrong)), case)
+
+
 def perfect_answer(case):
     """What an ideal assistant would do, built from what the case expects."""
     outputs = [say("Which part is missing?")] * (len(case.turns) - 1)
