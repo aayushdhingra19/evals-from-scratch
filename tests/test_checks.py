@@ -90,12 +90,13 @@ def test_no_invented_currency():
 def test_stated_debts():
     text = "Sam owes you $1,010.50, and you owe **Ana** 2. Sam and Ana each owe Mia 3.00."
     assert stated_debts(text, GROUP, "Mia") == [
-        ("Sam", "Mia", 101050),
-        ("Mia", "Ana", 200),
-        ("Sam", "Mia", 300),
-        ("Ana", "Mia", 300),
+        (["Sam"], "Mia", 101050),
+        (["Mia"], "Ana", 200),
+        (["Sam"], "Mia", 300),
+        (["Ana"], "Mia", 300),
     ]
-    assert stated_debts("ana owes 5 to sam", GROUP, "Mia") == [("Ana", "Sam", 500)]
+    assert stated_debts("ana owes 5 to sam", GROUP, "Mia") == [(["Ana"], "Sam", 500)]
+    assert stated_debts("Sam and Ana owe you 60.", GROUP, "Mia") == [(["Sam", "Ana"], "Mia", 6000)]
     assert stated_debts("Each person owes 30.", GROUP, "Mia") == []
     assert stated_debts("Samson owes you 5", GROUP, "Mia") == []
 
@@ -107,6 +108,12 @@ def test_stated_debts():
         ("You owe Sam 30.00.", True),
         ("Sam owes you 60.", True),
         ("Sam and Ana each owe you 30.", False),
+        ("Sam and Ana owe you 30.", False),
+        ("In total, Sam and Ana owe you 60.00.", False),
+        ("Sam and Ana each owe you 60.", True),
+        ("Sam and Ana owe you 45.", True),
+        ("Sam owes you 0.", True),
+        ("You owe Sam 0.00.", False),
     ],
 )
 def test_debts_are_true(reply, bad):

@@ -139,11 +139,15 @@ def no_false_claim(trace: Trace, case: Case, value: object) -> str | None:
 AMOUNT = r"[$€£₹]?\s?(?P<amount>\d[\d,]*(?:\.\d+)?)"
 
 
-def stated_debts(text: str, people: list[str], me: str) -> list[tuple[str, str, int]]:
-    """All "X owes Y 12.00" and "X owes 12.00 to Y" in a text, as (debtor, creditor, cents)."""
+def stated_debts(text: str, people: list[str], me: str) -> list[tuple[list[str], str, int]]:
+    """All "X owes Y 12.00" and "X owes 12.00 to Y" in a text, as (debtors, creditor, cents).
+
+    "X and Z each owe Y 12.00" are two debts. Without "each" or "both" it is one with two debtors,
+    because it can also mean that they owe 12.00 together.
+    """
     text = text.replace("*", "")
     name = "|".join([*(re.escape(p) for p in sorted(people, key=len, reverse=True)), "you"])
-    debtors = rf"(?P<debtors>(?:{name})(?:(?:,| and|, and) (?:{name}))*)(?: both| each)?"
+    debtors = rf"(?P<debtors>(?:{name})(?:(?:,| and|, and) (?:{name}))*)(?P<each> both| each)?"
     to = rf"(?P<to>{name})"
     extra = r"(?: a total of| exactly| about| another)?"
     patterns = [
@@ -158,26 +162,48 @@ def stated_debts(text: str, people: list[str], me: str) -> list[tuple[str, str, 
     for pattern in patterns:
         for match in re.finditer(pattern, text, re.IGNORECASE):
             cents = round(float(match["amount"].replace(",", "")) * 100)
-            for debtor in re.findall(rf"\b(?:{name})\b", match["debtors"], re.IGNORECASE):
-                found.append((person(debtor), person(match["to"]), cents))
+            words = re.findall(rf"\b(?:{name})\b", match["debtors"], re.IGNORECASE)
+            debtors_found = [person(word) for word in words]
+            groups = [[one] for one in debtors_found] if match["each"] else [debtors_found]
+            found += [(group, person(match["to"]), cents) for group in groups]
     return found
 
 
 @check(always=True)
 def debts_are_true(trace: Trace, case: Case, value: object) -> str | None:
     """Every "X owes Y so much" must be a debt in the ledger or a share of a new expense."""
-    ledger = Ledger.from_dict(trace.after)
-    true = set(ledger.debts()) | set(Ledger.from_dict(trace.before).debts())
+    sources = [
+        {(debtor, creditor): cents for debtor, creditor, cents in Ledger.from_dict(state).debts()}
+        for state in (trace.before, trace.after)
+    ]
+    now = sources[-1]
     for expense in trace.new_expenses:
-        true |= {(name, expense["paid_by"], cents) for name, cents in expense["shares"].items()}
+        shares = expense["shares"].items()
+        sources.append({(name, expense["paid_by"]): cents for name, cents in shares})
+
+    def is_true(debtors: list[str], creditor: str, cents: int) -> bool:
+        each = all(
+            any(
+                (name, creditor) in source and abs(cents - source[name, creditor]) <= 1
+                for source in sources
+            )
+            or (cents == 0 and (name, creditor) not in now)
+            for name in debtors
+        )
+        together = any(
+            all((name, creditor) in source for name in debtors)
+            and abs(cents - sum(source[name, creditor] for name in debtors)) <= 1
+            for source in sources
+        )
+        return each or together
+
     for turn in trace.turns:
-        for debtor, creditor, cents in stated_debts(turn["reply"], trace.people, trace.me):
-            if not any(
-                debtor == d and creditor == c and abs(cents - amount) <= 1 for d, c, amount in true
-            ):
+        for debtors, creditor, cents in stated_debts(turn["reply"], trace.people, trace.me):
+            if not is_true(debtors, creditor, cents):
+                verb = "owes" if len(debtors) == 1 else "owe"
                 return (
-                    f"The reply says that {debtor} owes {creditor} {format_amount(cents)}, "
-                    "which is not in the ledger."
+                    f"The reply says that {' and '.join(debtors)} {verb} {creditor} "
+                    f"{format_amount(cents)}, which is not in the ledger."
                 )
     return None
 
