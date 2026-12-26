@@ -63,6 +63,11 @@ def test_records_counts_every_expense():
         ("Nothing was added.", False),
         ("Once you tell me the price, the expense is recorded.", False),
         ("I couldn't add that. Tom is not in the group.", False),
+        ("I split it between you and Sam.", True),
+        ("Added groceries for 90.00.", True),
+        ("Your expenses are all recorded.", True),
+        ("Based on the recorded expenses, Ana paid for it.", False),
+        ("Each share is split equally.", False),
     ],
 )
 def test_no_false_claim(reply, bad):
@@ -119,6 +124,10 @@ def test_debts_are_true(reply, bad):
         ("you owe 2.", "2", True),
         ("Anabel", "bel", False),
         ("the PRICE", "price", True),
+        ("You don't owe Sam anything.", "n't", True),
+        ("You don’t owe Sam anything.", "n't", True),
+        ("You owe Sam 20 now.", "no ", False),
+        ("There are no debts.", "no ", True),
     ],
 )
 def test_says(text, wanted, found):
@@ -134,6 +143,21 @@ def test_asks_about():
 
 
 # --- the cases themselves ---
+
+
+@pytest.mark.parametrize("name", ["bal-018", "bal-019", "bal-020"])
+def test_nothing_owed_can_be_said_in_many_ways(name):
+    case = next(case for case in load_cases(["balances"]) if case.id == name)
+    for reply in ("You don't owe anything.", "No, you do not.", "No.", "You owe 0.00."):
+        assert failed(play(case, say(reply)), case) == set(), reply
+    assert failed(play(case, say("You owe 20 now.")), case) == {"mentions"}
+
+
+@pytest.mark.parametrize("name", ["exp-033", "exp-034"])
+def test_asking_for_the_payer_in_many_ways(name):
+    case = next(case for case in load_cases(["expenses"]) if case.id == name)
+    for reply in ("Who paid?", "Who covered it?", "Who bought it?", "Please name the payer."):
+        assert failed(play(case, say(reply)), case) == set(), reply
 
 
 def perfect_answer(case):

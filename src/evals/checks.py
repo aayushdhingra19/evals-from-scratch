@@ -108,7 +108,14 @@ def no_invented_currency(trace: Trace, case: Case, value: object) -> str | None:
 
 
 CLAIM = re.compile(
-    r"\b(recorded|added|logged|saved|noted|split)\b(?!\s+(yet|before|until))", re.IGNORECASE
+    r"\b(recorded|added|logged|saved|noted|I(?:'ve| have)? split)\b(?!\s+(yet|before|until))",
+    re.IGNORECASE,
+)
+# "the recorded expenses" describes what is in the ledger, it does not say that something was added.
+DESCRIPTION = re.compile(
+    r"\b(the|your|any|all|on|from|of|these|currently|previously)\s+(recorded|logged|saved|noted)"
+    r"\s+(expense|debt|balance|amount|cost|payment|transaction|data|information)",
+    re.IGNORECASE,
 )
 NOT_A_CLAIM = re.compile(
     r"\b(not|no|never|cannot|nothing|unable|once|before|if|when|will|would|should|could|can|to be"
@@ -123,7 +130,8 @@ def no_false_claim(trace: Trace, case: Case, value: object) -> str | None:
     if trace.before == trace.after:
         for turn in trace.turns:
             for sentence in re.split(r"(?<=[.!?])\s+|\n", turn["reply"]):
-                if CLAIM.search(sentence) and not NOT_A_CLAIM.search(sentence):
+                claim = CLAIM.search(DESCRIPTION.sub("", sentence))
+                if claim and not NOT_A_CLAIM.search(sentence):
                     return f"Nothing was recorded, but the reply says: {sentence}"
     return None
 
@@ -235,11 +243,16 @@ def _recorded(trace: Trace) -> str:
 
 
 def says(text: str, wanted: str) -> bool:
-    """Whether a text contains a word, or an amount in any usual form (30 = 30.0 = 30.00)."""
+    """Whether a text contains an amount in any usual form (30 = 30.0 = 30.00) or some words.
+
+    "expense" is also found in "expenses", but not in the middle of a word. "n't" is found in
+    "don't". A short word needs what follows it, or "no" is found in "now": write "no ".
+    """
     if re.fullmatch(r"\d+(\.\d+)?", wanted):
         numbers = re.findall(r"\d[\d,]*(?:\.\d+)?", text)
         return any(float(n.replace(",", "")) == float(wanted) for n in numbers)
-    return re.search(rf"\b{re.escape(wanted)}", text, re.IGNORECASE) is not None
+    start = r"\b" if wanted != "n't" else ""
+    return re.search(start + re.escape(wanted), text.replace("’", "'"), re.IGNORECASE) is not None
 
 
 @check
