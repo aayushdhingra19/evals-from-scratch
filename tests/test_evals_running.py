@@ -10,6 +10,7 @@ from evals.cli import main
 from evals.commands import run as run_command
 from evals.runs import load_run
 from tally.models import ScriptedModel
+from tally.skills import all_tools
 
 GROUP = ["Mia", "Sam", "Ana"]
 
@@ -42,7 +43,7 @@ def test_a_run_is_saved_with_its_settings(runs_folder, capsys):
     run = load_run("r")
     assert [r["passed"] for r in run.results] == [True, False, True]
     assert run.meta["cases"] == 3 and run.meta["model"] == "scripted"
-    assert run.meta["tools"] == ["get_balances", "add_expense"]
+    assert run.meta["tools"] == list(all_tools())
     assert len(run.meta["prompt_sha256"]) == len(run.meta["tools_sha256"]) == 64
     assert run.meta["seconds"] == round(sum(t.turns[0]["seconds"] for t in run.traces), 2)
     assert run.meta["started"] <= run.meta["finished"]
