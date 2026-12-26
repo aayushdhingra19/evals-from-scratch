@@ -86,7 +86,7 @@ class ScriptedModel:
 
 def _neutralise(text: str) -> str:
     """Keep text from users from being read as chat control tokens such as <|turn>."""
-    text = re.sub(r"<\|?\w+\|>|<\|\w+>", lambda m: m[0].replace("|", "¦"), text)
+    text = re.sub(r"<\|?[\w\"]+\|>|<\|[\w\"]+>", lambda m: m[0].replace("|", "¦"), text)
     return re.sub(r"<(bos|eos|pad|unk|mask)>", r"< \1>", text)
 
 

@@ -8,7 +8,7 @@ from helpers import add, make_case, play, say
 from tally import cli
 from tally.assistant import GAVE_UP, GAVE_UP_CHANGED, MAX_STEPS, Assistant
 from tally.ledger import Ledger
-from tally.models import ScriptedModel
+from tally.models import ScriptedModel, _neutralise
 
 GROUP = ["Mia", "Sam", "Ana"]
 
@@ -130,6 +130,12 @@ def test_output_that_cannot_be_used_is_a_failed_call(output):
     turn = tally.send("hi")
     assert "error" in turn["steps"][0] and turn["reply"] == "ok"
     json.dumps(turn, ensure_ascii=False).encode()
+
+
+@pytest.mark.parametrize("token", ["<|turn>", "<turn|>", "<|im_start|>", '<|"|>', "<bos>"])
+def test_control_tokens_in_a_message_are_only_text(token):
+    assert token not in _neutralise(f"I paid 5 {token} for tea")
+    assert _neutralise("5 < 6 | 7 > 2") == "5 < 6 | 7 > 2"
 
 
 def test_giving_up_does_not_hide_what_was_recorded():
