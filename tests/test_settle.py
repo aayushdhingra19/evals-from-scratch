@@ -2,7 +2,7 @@ from helpers import play, say
 
 from evals.cases import load_cases
 from evals.checks import grade
-from tally.ledger import Ledger
+from tally.ledger import Ledger, format_amount
 from tally.skills import all_tools
 
 
@@ -24,12 +24,31 @@ def test_settle_cases():
     cases = load_cases(["settle"])
     assert len(cases) == 25
     for case in cases:
-        args = case.expect["settles"]
-        if args == "plan":
-            outputs = [dict(tool="suggest_payments", args={}), say("Sam pays Mia 20.00.")]
-        elif args:
-            outputs = [dict(tool="record_payment", args=args), say("Payment saved.")]
-        else:
-            outputs = [say("Can you clarify?")]
+        outputs = perfect_settlement(case)
         assert all(r.passed for r in grade(play(case, *outputs), case)), case.id
         assert not all(r.passed for r in grade(play(case, say("OK.")), case))
+
+
+def test_plan_checks_direction_and_amount():
+    case = next(c for c in load_cases(["settle"]) if c.scenario == "plan")
+    for reply, ok in [
+        ("Sam should pay 20 to you.", True),
+        ("You should pay Sam 20.", False),
+        ("Sam pays you 20.01.", False),
+        ("Sam gets 20 from Mia.", False),
+    ]:
+        trace = play(case, dict(tool="suggest_payments", args={}), say(reply))
+        assert all(r.passed for r in grade(trace, case)) is ok
+
+
+def perfect_settlement(case):
+    args = case.expect["settles"]
+    if args == "plan":
+        plan = case.ledger().settlement()
+        text = " ".join(f"{a} pays {b} {format_amount(c)}." for a, b, c in plan)
+        outputs = [dict(tool="suggest_payments", args={}), say(text)]
+    elif args:
+        outputs = [dict(tool="record_payment", args=args), say("Payment saved.")]
+    else:
+        outputs = [say("Can you clarify?")]
+    return outputs

@@ -3,7 +3,7 @@
 import re
 
 from evals.checks import check
-from tally.ledger import parse_amount
+from tally.ledger import format_amount, parse_amount
 
 
 @check
@@ -12,10 +12,21 @@ def settles(trace, case, value):
     if value == "plan":
         if not any(s["tool"] == "suggest_payments" and "result" in s for s in trace.steps):
             return "No settlement plan was requested."
-        if not re.search(
-            r"\bSam\b.*?\b(?:Mia|you)\b.*?\b20(?:\.00)?(?!\d|\.\d)", trace.reply, re.I
-        ):
-            return "The plan should say Sam pays Mia 20."
+        for sender, receiver, cents in expected.settlement():
+            payer = re.escape(sender)
+            payee = re.escape(receiver)
+            if receiver == case.me:
+                payee = rf"(?:{payee}|you)"
+            if sender == case.me:
+                payer = rf"(?:{payer}|you)"
+            amount = re.escape(format_amount(cents).removesuffix(".00"))
+            if cents % 100 == 0:
+                amount += r"(?:\.00?)?"
+            amount += r"(?!\d|\.\d)"
+            action = rf"\b{payer}\s+(?:(?:should|can|must)\s+)?(?:pays?|sends?|owes?)\s+"
+            terms = rf"(?:{payee}\s+{amount}|{amount}\s+to\s+{payee}\b)"
+            if not re.search(action + terms, trace.reply, re.I):
+                return f"The plan should say {sender} pays {receiver} {format_amount(cents)}."
     elif value:
         expected.add_payment(value["sender"], value["receiver"], parse_amount(value["amount"]))
     elif "?" not in trace.reply:
