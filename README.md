@@ -34,6 +34,20 @@ uv run evals compare first second     # what a change fixed and broke, and wheth
 A run can be stopped with Ctrl-C at any time. The same command continues it.
 `uv run evals --help` lists every command.
 
+Checks in code only find what somebody thought of before. For the rest, people read the conversations,
+and a second model learns to judge like them:
+
+```sh
+uv run evals review first --as mia    # read the conversations in the browser, label them good or bad
+uv run tally download qwen3.5-9b      # the judge: a larger model (6 GB)
+uv run evals judge first              # it reads half of the cases; --split test is the other half
+uv run evals agree first --judge v2-qwen3.5-9b --with mia     # does it judge like Mia?
+uv run evals agree first --person mia --with sam              # and do two people agree?
+```
+
+When two people label the same run, both add `--sample 100` to `evals review`. They get the same
+100 conversations, and the page never shows them what the checks say.
+
 ## How it works
 
 ```

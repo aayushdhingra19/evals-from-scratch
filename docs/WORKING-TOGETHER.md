@@ -35,8 +35,11 @@ small and merge it as its own pull request first.
 ## Rules
 
 - One branch and one pull request per feature. The other person may review it, but does not have to.
-- `uv run pytest` and `uv run ruff check .` pass before merging. CI checks the same.
+- `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .` pass before merging. CI
+  checks the same.
 - Tests never load a real model. `tests/helpers.py` plays prepared outputs instead.
 - A new tool changes the prompt of every conversation. After adding one, run all suites again,
   not only the new one.
 - Labels are a person's own judgement. Do not generate them and do not look at each other's first.
+- A label names its conversation by run and case. So one of us makes the run that both label, and
+  shares its files. Two runs with the same name hold different conversations.
