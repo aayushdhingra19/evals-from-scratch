@@ -177,6 +177,15 @@ def test_a_trace_that_is_too_long_is_not_judged():
     assert row["passed"] is None and "too long" in row["error"]
 
 
+def test_a_model_that_does_not_load_is_not_a_verdict():
+    class Broken(ScriptedModel):
+        def complete(self, messages, *, schema, max_tokens=400):
+            raise ValueError("Failed to load model from file")
+
+    with pytest.raises(ValueError, match="load"):
+        Judge(Broken([]), "v1").judge(play(make_case(), say("ok")))
+
+
 # --- the split ---
 
 

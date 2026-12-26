@@ -124,7 +124,9 @@ class Judge:
         row = {"trace_id": trace.id, "passed": None, "critique": ""}
         try:
             output = self.model.complete(messages, schema=self.schema, max_tokens=MAX_TOKENS)
-        except ValueError as error:  # the trace is too long for the model
+        except ValueError as error:
+            if "too long" not in str(error):  # e.g. a broken model file, which is not a verdict
+                raise
             row["error"] = str(error)
         else:
             row |= self._read(output) or {"error": f"no usable answer: {output}"}
