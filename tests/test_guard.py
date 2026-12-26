@@ -2,7 +2,7 @@ import pytest
 from helpers import add, make_case, say
 
 from evals.running import execute
-from tally.models import ScriptedModel
+from tally.models import ScriptedModel, TooLong
 
 
 @pytest.mark.parametrize("retry", [say("Saved."), say("exp_12345678"), add(90, ["Mia", "Sam"])])
@@ -47,3 +47,17 @@ def test_resume_cannot_mix_guard_modes(tmp_path, monkeypatch):
         execute([make_case()], Stop([]), "v1", "partial", guard=True)
     with pytest.raises(ValueError, match="guard"):
         execute([make_case()], ScriptedModel([]), "v1", "partial")
+
+
+def test_retry_that_exceeds_context_uses_safe_reply():
+    from tally.assistant import Assistant
+
+    class FullContext(ScriptedModel):
+        def complete(self, messages, **options):
+            if not self.outputs:
+                raise TooLong("The conversation is too long")
+            return super().complete(messages, **options)
+
+    model = FullContext([say("exp_12345678")])
+    assistant = Assistant(model, make_case().ledger(), guard=lambda turn: {"bad": "Private ID"})
+    assert assistant.send("Hello")["reply"] == "Sorry, I could not verify my reply."

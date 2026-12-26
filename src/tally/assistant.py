@@ -8,7 +8,7 @@ from collections.abc import Callable
 from importlib import resources
 
 from tally.ledger import Ledger, LedgerError
-from tally.models import Model
+from tally.models import Model, TooLong
 from tally.skills import Tool, all_tools
 
 Guard = Callable[[dict], dict[str, str]]
@@ -38,6 +38,13 @@ def fill_prompt(version: str, **values: str) -> str:
         ) from None
 
 
+REPLY_SCHEMA = {
+    "type": "object",
+    "properties": {"reply": {"type": "string"}},
+    "required": ["reply"],
+}
+
+
 def action_schema(tools: dict[str, Tool]) -> dict:
     """The only two shapes a model output can have: a tool call or a reply."""
     calls = [
@@ -48,12 +55,7 @@ def action_schema(tools: dict[str, Tool]) -> dict:
         }
         for tool in tools.values()
     ]
-    reply = {
-        "type": "object",
-        "properties": {"reply": {"type": "string"}},
-        "required": ["reply"],
-    }
-    return {"anyOf": [*calls, reply]}
+    return {"anyOf": [*calls, REPLY_SCHEMA]}
 
 
 class Assistant:
@@ -109,12 +111,17 @@ class Assistant:
         reply = GAVE_UP if self.ledger.to_dict() == before else GAVE_UP_CHANGED
         self.messages.append({"role": "assistant", "content": json.dumps({"reply": reply})})
         return reply
+
     def _review(self, turn: dict) -> None:
         if self.guard and (failures := self.guard(turn)):
             turn["guarded"] = list(failures)
             feedback = "Rewrite only your reply. Do not call tools. " + " ".join(failures.values())
             messages = [*self.messages, {"role": "user", "content": feedback}]
-            output = self.model.complete(messages, schema=action_schema({})["anyOf"][0])
+            try:
+                output = self.model.complete(messages, schema=REPLY_SCHEMA)
+            except TooLong:
+                # The feedback can exceed the remaining context window.
+                output = ""
             # Even a model that ignores the reply schema cannot dispatch another tool.
             turn["reply"] = self._parse(output).get("reply", "")
             if not turn["reply"] or self.guard(turn):
