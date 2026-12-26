@@ -476,12 +476,14 @@ function renderAfter() {
     if (shown.revealed) nodes.push(el("p", {className: "muted"}, `Case ${shown.revealed.case}`));
   }
   if (saved && saved.trace.id !== shown.id) {
-    const back = el("button", {type: "button"}, "Look again");
-    const id = saved.trace.id;
-    back.onclick = () => go(list.findIndex((t) => t.id === id));
+    // the filters may have changed since, and then the trace is not in the list any more
+    const at = list.findIndex((t) => t.id === saved.trace.id);
+    const back = at < 0 ? null : el("button", {type: "button"}, "Look again");
+    if (back) back.onclick = () => go(at);
     nodes.push(el("p", {className: "muted"},
       `Previous trace saved as ${saved.trace.label.passed ? "good" : "bad"}.`),
-      ...comparison(saved.trace), back);
+      ...comparison(saved.trace));
+    if (back) nodes.push(back);
   }
   $("after").replaceChildren(...nodes);
 }

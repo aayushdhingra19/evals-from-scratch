@@ -1,7 +1,8 @@
 """A small web server for one person on their own computer: the page and a JSON API.
 
 The scenario of a trace and the results of its checks would give the answer away, so they are
-only sent once the person has labelled the trace. In a sample, which several people label one after
+only sent once the person has labelled the trace (only a filter by scenario tells it earlier). In a
+sample, which several people label one after
 the other, they are never sent. Review the run without a sample to see them.
 
     GET  /                  the page
