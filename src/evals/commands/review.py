@@ -21,7 +21,10 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--as", dest="person", metavar="NAME", required=True, help="your name")
     parser.add_argument("--port", type=int, default=8020, help="default: 8020")
     parser.add_argument(
-        "--sample", type=int, metavar="N", help="only N traces, the same ones for everybody"
+        "--sample",
+        type=int,
+        metavar="N",
+        help="only N traces, the same ones for everybody; hides the results of the checks",
     )
 
 

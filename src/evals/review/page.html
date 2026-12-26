@@ -265,6 +265,7 @@ function filterQuery() {
 function fillFilter(name, all, values) {
   const select = $("filters").querySelector(`[name=${name}]`);
   if (select.options.length) return;
+  select.hidden = !values.length;
   select.append(el("option", {value: ""}, all), ...values.map((v) => el("option", {value: v}, v)));
 }
 
@@ -456,6 +457,7 @@ function renderTags() {
 
 /* What the checks say next to what the person said. */
 function comparison(trace) {
+  if (!trace.revealed) return [];   // a sample: the checks stay hidden
   const checks = trace.revealed.checks;
   if (!checks) return [el("p", {className: "muted"}, "No automatic checks for this trace.")];
   const agree = checks.passed === trace.label.passed;
@@ -470,8 +472,8 @@ function comparison(trace) {
 function renderAfter() {
   const nodes = [];
   if (shown.label) {
-    nodes.push(...comparison(shown),
-      el("p", {className: "muted"}, `Case ${shown.revealed.case}`));
+    nodes.push(...comparison(shown));
+    if (shown.revealed) nodes.push(el("p", {className: "muted"}, `Case ${shown.revealed.case}`));
   }
   if (saved && saved.trace.id !== shown.id) {
     const back = el("button", {type: "button"}, "Look again");

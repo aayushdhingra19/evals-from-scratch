@@ -98,6 +98,21 @@ def test_labelling_saves_and_reveals(site):
     assert labels.labellers() == ["mia"]
 
 
+def test_a_sample_never_gives_the_answer_away():
+    trace, row = make_trace(1)
+    review = Review([trace], [row], "mia", "run test", sample=100)
+    key = next(iter(review.traces))
+    answer = review.label({"id": key, "passed": True})
+    assert answer["labelled"] == 1 and answer["trace"]["revealed"] is None
+    assert review.listing(scenario="something else")["traces"], "the scenario filter is off"
+    for shown in (answer, review.view(key), review.listing()):
+        for hidden in ("missing amount", "missing-amount", "no_crash"):
+            assert hidden not in json.dumps(shown)
+
+    everything = Review([trace], [row], "mia", "run test")
+    assert everything.view(key)["revealed"]["scenario"] == "missing amount"
+
+
 def test_other_peoples_labels_are_not_shown(site):
     first = ids(site)[0]
     trace_id = next(t for key, t in site.review.traces.items() if key == first).id

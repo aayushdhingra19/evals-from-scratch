@@ -1,7 +1,8 @@
 """A small web server for one person on their own computer: the page and a JSON API.
 
 The scenario of a trace and the results of its checks would give the answer away, so they are
-only sent once the person has labelled the trace.
+only sent once the person has labelled the trace. In a sample, which several people label one after
+the other, they are never sent. Review the run without a sample to see them.
 
     GET  /                  the page
     GET  /api/traces        ids and labels, filtered by skill, scenario, source and status
@@ -87,6 +88,7 @@ class Review:
         self.results = {row["trace_id"]: row for row in results}
         self.person = person
         self.title = title
+        self.blind = sample is not None
         self.lock = threading.Lock()
 
     def labels(self) -> dict[str, dict]:
@@ -98,6 +100,8 @@ class Review:
 
     def listing(self, skill: str = "", scenario: str = "", source: str = "", status: str = ""):
         labels = self.labels()
+        if self.blind:
+            scenario = ""  # filtering by it would tell the scenario of a trace
         rows = []
         for key, trace in self.traces.items():
             label = labels.get(trace.id)
@@ -122,7 +126,7 @@ class Review:
             "total": len(self.traces),
             "labelled": self._labelled(labels),
             "skills": sorted({t.skill for t in everything}),
-            "scenarios": sorted({t.scenario for t in everything}),
+            "scenarios": [] if self.blind else sorted({t.scenario for t in everything}),
             "sources": sorted({t.source for t in everything}),
             "traces": rows,
         }
@@ -163,7 +167,7 @@ class Review:
             "error": trace.error,
             "ledger": ledger_changes(trace.before, trace.after),
             "label": label,
-            "revealed": self._revealed(trace) if label else None,
+            "revealed": self._revealed(trace) if label and not self.blind else None,
         }
 
     def label(self, request: dict) -> dict:
