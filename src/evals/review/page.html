@@ -397,7 +397,7 @@ function renderMessages() {
       nodes.push(step(call));
       if (rawJson) nodes.push(el("pre", {}, JSON.stringify(call, null, 2)));
     }
-    nodes.push(message("Tally", turn.reply));
+    if (turn.reply || !shown.error) nodes.push(message("Tally", turn.reply));
   }
   if (shown.error) {
     nodes.push(el("div", {className: "step error"},
