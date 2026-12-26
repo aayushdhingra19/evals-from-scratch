@@ -1,6 +1,8 @@
 """run, grade and show, without a model."""
 
 import json
+from importlib import resources
+from pathlib import Path
 
 import pytest
 from helpers import add, make_case, say
@@ -9,6 +11,8 @@ from evals import cases, labels, running, runs
 from evals.cli import main
 from evals.commands import run as run_command
 from evals.runs import load_run
+from tally import assistant
+from tally.assistant import Assistant
 from tally.models import ScriptedModel
 from tally.skills import all_tools
 
@@ -18,6 +22,7 @@ GROUP = ["Mia", "Sam", "Ana"]
 @pytest.fixture(autouse=True)
 def runs_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(runs, "RUNS", tmp_path)
+    monkeypatch.setattr(labels, "LABELS", tmp_path / "labels")
     return tmp_path
 
 
@@ -117,9 +122,42 @@ def test_a_model_that_cannot_be_loaded_is_not_a_result(runs_folder):
     assert len(load_run("r").traces) == 3
 
 
-def test_a_labelled_run_is_not_replaced(tmp_path, monkeypatch):
+def test_a_prompt_that_cannot_be_filled_in_stops_before_the_model(runs_folder, monkeypatch):
+    """JSON in a prompt needs doubled braces. Without them every case would crash and "fail"."""
+    monkeypatch.setattr(assistant, "load_prompt", lambda version: 'Answer {"reply": "..."}')
+    model = ScriptedModel([])
+    with pytest.raises(ValueError, match="{{"):
+        execute(three_cases(), model)
+    assert not model.requests and not (runs_folder / "r").exists()
+
+
+def test_every_prompt_can_be_filled_in():
+    for file in (resources.files("tally") / "prompts").iterdir():
+        if file.name.endswith(".md"):
+            ledger = make_case().ledger()
+            Assistant(ScriptedModel([]), ledger, file.name.removesuffix(".md"))
+
+
+def test_a_run_is_finished_only_when_its_settings_are_complete(runs_folder, monkeypatch):
+    """meta.json marks a finished run, so an interruption must not leave half of it."""
+
+    def stop(self, target):
+        if self.name.startswith("meta.json"):
+            raise KeyboardInterrupt
+        return replace(self, target)
+
+    replace = Path.replace
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", stop)
+        with pytest.raises(KeyboardInterrupt):
+            execute(three_cases()[:1], ScriptedModel([say("a")]))
+    assert not (runs_folder / "r" / "meta.json").exists()
+    execute(three_cases()[:1], ScriptedModel([]))  # continues, and has nothing left to ask
+    assert load_run("r").traces[0].reply == "a"
+
+
+def test_a_labelled_run_is_not_replaced():
     """Labels name a trace by run and case, so they would move to other conversations."""
-    monkeypatch.setattr(labels, "LABELS", tmp_path / "labels")
     execute(three_cases()[:1], ScriptedModel([say("old")]))
     labels.add_label("mia", "r/c-1", True)
     labels.add_label("sam", "r-2/c-1", True)

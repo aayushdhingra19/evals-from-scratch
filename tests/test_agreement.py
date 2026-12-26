@@ -275,6 +275,7 @@ def test_two_people(folders, capsys):
     labels.add_label("mia", "other/a", False)
     assert main(["agree", "base", "--person", "mia", "--with", "sam"]) == 0
     out = capsys.readouterr().out
+    assert "left out: 1 not labelled by sam" in out and "labelled by mia" not in out
     assert "4 traces of 4" in out and "agreement          75%  (50% by chance)" in out
     assert "Cohen's kappa     0.50" in out
     assert "Good only for mia: 1\n  base/b\n    mia: -\n    sam: sam says so" in out

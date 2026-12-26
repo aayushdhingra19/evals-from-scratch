@@ -71,6 +71,10 @@ MODELS = {
 }
 
 
+class TooLong(ValueError):
+    """The conversation no longer fits into the context of the model."""
+
+
 class Model(Protocol):
     """Anything that can continue a conversation. `schema` forces JSON of that shape."""
 
@@ -181,7 +185,7 @@ class LocalModel:
 
         tokens = self._tokens(messages)
         if len(tokens) + max_tokens > CONTEXT:
-            raise ValueError(f"The conversation is too long: {len(tokens)} tokens.")
+            raise TooLong(f"The conversation is too long: {len(tokens)} tokens.")
         self._restore_prefix(messages, tokens)
         result = self._llm.create_completion(
             tokens,

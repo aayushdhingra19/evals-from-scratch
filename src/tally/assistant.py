@@ -26,6 +26,16 @@ def load_prompt(version: str) -> str:
     return file.read_text(encoding="utf-8")
 
 
+def fill_prompt(version: str, **values: str) -> str:
+    try:
+        return load_prompt(version).format(**values)
+    except (KeyError, IndexError, ValueError) as error:
+        raise ValueError(
+            f"prompt {version!r} cannot be filled in ({error}). "
+            f"It may use {{{'}, {'.join(values)}}}; write other braces twice, as {{{{ and }}}}."
+        ) from None
+
+
 def action_schema(tools: dict[str, Tool]) -> dict:
     """The only two shapes a model output can have: a tool call or a reply."""
     calls = [
@@ -56,9 +66,7 @@ class Assistant:
             f"- {tool.name}: {tool.description}\n  args: {json.dumps(tool.parameters)}"
             for tool in self.tools.values()
         )
-        system = load_prompt(prompt).format(
-            me=ledger.me, people=", ".join(ledger.people), tools=described
-        )
+        system = fill_prompt(prompt, me=ledger.me, people=", ".join(ledger.people), tools=described)
         self.messages = [{"role": "system", "content": system}]
         self.turns: list[dict] = []  # all turns, also one that broke off without a reply
 
@@ -95,7 +103,8 @@ class Assistant:
         """A cut-off or malformed output counts as a call that failed, so the model can retry."""
         try:
             action = json.loads(output)
-            json.dumps(action, ensure_ascii=False).encode()  # half an emoji cannot be saved
+            # half an emoji and an infinite number cannot be saved
+            json.dumps(action, ensure_ascii=False, allow_nan=False).encode()
         except (ValueError, RecursionError):
             return {"tool": None, "args": {}}
         if isinstance(action, dict) and isinstance(action.get("reply"), str):
