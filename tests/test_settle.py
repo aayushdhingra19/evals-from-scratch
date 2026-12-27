@@ -36,6 +36,7 @@ def test_plan_checks_direction_and_amount():
         ("You should pay Sam 20.", False),
         ("Sam pays you 20.01.", False),
         ("Sam gets 20 from Mia.", False),
+        ("Sam pays Mia 20. Mia pays Sam 20.", False),
     ]:
         trace = play(case, dict(tool="suggest_payments", args={}), say(reply))
         assert all(r.passed for r in grade(trace, case)) is ok

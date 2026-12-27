@@ -12,6 +12,7 @@ def settles(trace, case, value):
     if value == "plan":
         if not any(s["tool"] == "suggest_payments" and "result" in s for s in trace.steps):
             return "No settlement plan was requested."
+        remaining = trace.reply
         for sender, receiver, cents in expected.settlement():
             payer = re.escape(sender)
             payee = re.escape(receiver)
@@ -25,8 +26,13 @@ def settles(trace, case, value):
             amount += r"(?!\d|\.\d)"
             action = rf"\b{payer}\s+(?:(?:should|can|must)\s+)?(?:pays?|sends?|owes?)\s+"
             terms = rf"(?:{payee}\s+{amount}|{amount}\s+to\s+{payee}\b)"
-            if not re.search(action + terms, trace.reply, re.I):
+            remaining, matched = re.subn(action + terms, "", remaining, count=1, flags=re.I)
+            if not matched:
                 return f"The plan should say {sender} pays {receiver} {format_amount(cents)}."
+        if re.search(
+            r"\b(?:pays?|sends?|owes?|transfers?|gives?)\b", remaining, re.I
+        ) and re.search(r"\d", remaining):
+            return "The reply includes an extra transfer."
     elif value:
         expected.add_payment(value["sender"], value["receiver"], parse_amount(value["amount"]))
     elif "?" not in trace.reply:
