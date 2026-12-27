@@ -86,8 +86,8 @@ article. How we split the work, and where new things go, is in
 | Part | Aayush | Anamika |
 |---|---|---|
 | The assistant | record expenses, who owes whom | settle up ([#1](https://github.com/aayushdhingra19/evals-from-scratch/issues/1)), correct and delete ([#2](https://github.com/aayushdhingra19/evals-from-scratch/issues/2)) |
-| Checks in code | run and compare ([#11](https://github.com/aayushdhingra19/evals-from-scratch/pull/11)), test cases ([#10](https://github.com/aayushdhingra19/evals-from-scratch/pull/10)) | checks as a guard while Tally runs ([#3](https://github.com/aayushdhingra19/evals-from-scratch/issues/3)) |
-| People and a judge | review page ([#12](https://github.com/aayushdhingra19/evals-from-scratch/pull/12)), judge ([#13](https://github.com/aayushdhingra19/evals-from-scratch/pull/13)) | failure categories ([#4](https://github.com/aayushdhingra19/evals-from-scratch/issues/4)), second judge ([#5](https://github.com/aayushdhingra19/evals-from-scratch/issues/5)) |
+| Checks in code | run and compare, test cases ([#10](https://github.com/aayushdhingra19/evals-from-scratch/pull/10)) | checks as a guard while Tally runs ([#3](https://github.com/aayushdhingra19/evals-from-scratch/issues/3)) |
+| People and a judge | review page ([#11](https://github.com/aayushdhingra19/evals-from-scratch/pull/11)), judge ([#12](https://github.com/aayushdhingra19/evals-from-scratch/pull/12)) | failure categories ([#4](https://github.com/aayushdhingra19/evals-from-scratch/issues/4)), second judge ([#5](https://github.com/aayushdhingra19/evals-from-scratch/issues/5)) |
 | After that | second version of the prompt | history of runs ([#6](https://github.com/aayushdhingra19/evals-from-scratch/issues/6)), A/B test ([#7](https://github.com/aayushdhingra19/evals-from-scratch/issues/7)), training data ([#8](https://github.com/aayushdhingra19/evals-from-scratch/issues/8)) |
 | Both | label the same conversations ([#9](https://github.com/aayushdhingra19/evals-from-scratch/issues/9)) | label the same conversations |
 
