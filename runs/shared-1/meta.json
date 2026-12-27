@@ -1,0 +1,15 @@
+{
+  "name": "shared-1",
+  "model": "gemma-4-e2b",
+  "prompt": "v1",
+  "prompt_sha256": "e8e5668bfe01b5e260d3811e296ddb9a014b644a1ab08bccc2b574015b50c7c4",
+  "tools_sha256": "50db05e8d235d496509fc4d5d271b2ed8b179b75cf6e3b13df7bdfa701149a2e",
+  "tools": [
+    "get_balances",
+    "add_expense"
+  ],
+  "cases": 124,
+  "started": "2026-12-27T15:06:06+00:00",
+  "finished": "2026-12-27T15:27:00+00:00",
+  "seconds": 1250.61
+}
