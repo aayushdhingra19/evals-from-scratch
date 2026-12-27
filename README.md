@@ -1,16 +1,18 @@
 # Evals from scratch
 
-An evaluation system for a small language-model product, built step by step after Hamel Husain's
+This is where we build the evals for a small language-model product from scratch. We go step by step
+through Hamel Husain's post
 [*Your AI Product Needs Evals*](https://hamel.dev/blog/posts/evals/).
 
-The product is **Tally**, an assistant that keeps track of shared expenses ("I paid 90 for groceries,
-split it with everyone"). It runs on a 3 GB model on an ordinary computer, without an API key.
-Everything that measures it is plain Python, written here instead of taken from a framework.
+The product is called Tally. You tell it "I paid 90 for groceries, split it with everyone", it writes
+that down, and later you can ask who owes whom. It uses a 3 GB model that runs on an ordinary
+computer, so you don't need an API key. The code that measures it is plain Python with no eval
+framework.
 
 ## Try it
 
 You need [uv](https://docs.astral.sh/uv/) and a C++ compiler. The first command compiles llama.cpp,
-which takes a few minutes. The second downloads the model once (3 GB, into `.tally/`).
+which takes a few minutes, and the second downloads the model once (3 GB, into `.tally/`).
 
 ```sh
 uv sync
@@ -18,8 +20,8 @@ uv run tally download
 uv run tally chat --me Mia --people Mia,Sam,Ana --trace
 ```
 
-`--trace` shows the tool calls. The ledger is kept in `.tally/ledger.json`, so the next
-`uv run tally chat` needs no names.
+With `--trace` you also see the tool calls. Tally keeps the ledger in `.tally/ledger.json`, so next
+time `uv run tally chat` is enough and you can leave out the names.
 
 ## Measure it
 
@@ -31,11 +33,12 @@ uv run evals grade first              # after changing a check: grade again, wit
 uv run evals compare first second     # what a change fixed and broke, and whether it could be chance
 ```
 
-A run can be stopped with Ctrl-C at any time. The same command continues it.
-`uv run evals --help` lists every command.
+You can stop a run with Ctrl-C and type the same command later to continue it. `uv run evals --help`
+lists every command.
 
-Checks in code only find what somebody thought of before. For the rest, people read the conversations,
-and a second model learns to judge like them:
+A check in code only catches mistakes that somebody thought of when writing it. To find the others we
+read the conversations and label them good or bad. A second, larger model then judges the same
+conversations, and we measure how often it agrees with us:
 
 ```sh
 uv run evals review first --as mia    # read the conversations in the browser, label them good or bad
@@ -45,8 +48,8 @@ uv run evals agree first --judge v2-qwen3.5-9b --with mia     # does it judge li
 uv run evals agree first --person mia --with sam              # and do two people agree?
 ```
 
-When two people label the same run, both add `--sample 100` to `evals review`. They get the same
-100 conversations, and the page never shows them what the checks say.
+If two people label the same run, both should add `--sample 100` to `evals review`. They then get the
+same 100 conversations, and the page doesn't show either of them what the checks said.
 
 ## How it works
 
@@ -67,15 +70,18 @@ what the user says
       +-->  a second model as judge       for conversations without an expected answer
 ```
 
-- **Checks look at the ledger, not at the wording.** What was stored can be compared exactly.
-- **A crash counts as a failed case.** Leaving it out would make a run look better than it is.
-- **Runs are compared case by case**, with a 95% interval and an exact McNemar test.
-- **Tests never load a model.** Prepared outputs take its place, so CI needs only seconds.
+Where we can, a check compares what ended up in the ledger, because that can be compared exactly and
+the wording of a reply can't. If Tally crashes in the middle of a conversation, the case counts as
+failed. Leaving it out would make the run look better than it was.
+
+Two runs are compared case by case, with a 95% interval and an exact McNemar test. The tests of this
+repo never load a model. They play prepared outputs, so CI is done in seconds.
 
 ## Who builds what
 
-Two people build this in parallel, each with features that go through all levels of the article.
-[docs/WORKING-TOGETHER.md](docs/WORKING-TOGETHER.md) explains the split and where new things go.
+There are two of us, and we work at the same time. Each of us has features at every level of the
+article. How we split the work, and where new things go, is in
+[docs/WORKING-TOGETHER.md](docs/WORKING-TOGETHER.md).
 
 | Part | Aayush | Anamika |
 |---|---|---|
