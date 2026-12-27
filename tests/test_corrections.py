@@ -45,9 +45,15 @@ def correction_answer(case):
     wanted = case.expect["corrects"]
     actions = []
     ledger = case.ledger()
-    if len(case.turns) > 1:
-        actions.extend([add(54, ["Mia", "Sam"], description="taxi"), say("Taxi saved.")])
-        ledger.add_expense("taxi", 5400, "Mia", {"Mia": 2700, "Sam": 2700})
+    if isinstance(wanted, dict) and "original" in wanted:
+        from tally.skills.expenses import add_expense
+
+        original = wanted["original"]
+        action = add(
+            original["amount"], original["names"], original["paid_by"], original["description"]
+        )
+        actions.extend([action, say("Saved.")])
+        add_expense(ledger, action["args"])
     actions.append({"tool": "list_expenses", "args": {}})
     if wanted == "which":
         return [*actions, say("Which dinner do you mean, the 54 or the 20?")]
@@ -89,4 +95,10 @@ def test_lookup_after_deleting_does_not_count():
     case = load_cases(["corrections"])[0]
     lookup, delete, reply = correction_answer(case)
     trace = play(case, delete, lookup, reply)
+    assert not all(r.passed for r in grade(trace, case))
+
+
+def test_unrelated_question_is_not_a_clarification():
+    case = next(c for c in load_cases(["corrections"]) if c.expect["corrects"] == "which")
+    trace = play(case, dict(tool="list_expenses", args={}), say("What else can I help with?"))
     assert not all(r.passed for r in grade(trace, case))

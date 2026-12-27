@@ -9,8 +9,15 @@ from tally.ledger import parse_amount, split_equally
 @check
 def corrects(trace, case, value):
     expected = case.ledger()
-    if len(case.turns) == 2:
-        expected.add_expense("taxi", 5400, "Mia", {"Mia": 2700, "Sam": 2700})
+    if isinstance(value, dict) and "original" in value:
+        original = value["original"]
+        cents = parse_amount(original["amount"])
+        expected.add_expense(
+            original["description"],
+            cents,
+            original["paid_by"],
+            split_equally(cents, original["names"]),
+        )
         if not any(s["tool"] == "add_expense" and "result" in s for s in trace.turns[0]["steps"]):
             return "Record the original taxi before the correction."
 
@@ -23,7 +30,13 @@ def corrects(trace, case, value):
     else:
         return "Look up expenses before deciding what to change."
     if value == "which":
-        if "?" not in trace.reply or not re.search(r"which|what|54|20", trace.reply, re.I):
+        descriptions = {e.description.lower() for e in expected.expenses}
+        choices = {str(e.cents // 100) for e in expected.expenses}
+        question = trace.reply.lower()
+        specific = any(word in question for word in descriptions | {"expense", "one", "entry"})
+        selects = re.search(r"\bwhich\b", question) and specific
+        offers = len(choices.intersection(re.findall(r"\b\d+\b", question))) >= 2
+        if "?" not in question or not (selects or offers):
             return "Ask which matching expense the user means."
     elif value == "missing":
         if not re.search(r"\b(no|none|cannot|missing|nothing)\b|n't|not found", trace.reply, re.I):

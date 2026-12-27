@@ -88,7 +88,12 @@ TOOLS = [
         "When changing an unequal total ask for a new split unless given.",
         {
             "type": "object",
-            "properties": {**ID, **EXPENSE_TOOLS[0].parameters["properties"]},
+            "properties": {
+                **ID,
+                **next(tool for tool in EXPENSE_TOOLS if tool.name == "add_expense").parameters[
+                    "properties"
+                ],
+            },
             "required": ["id"],
         },
         change_expense,
