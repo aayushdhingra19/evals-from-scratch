@@ -204,3 +204,17 @@ def load_verdicts(path: Path, prompt: JudgePrompt, traces: list[Trace]) -> dict[
 def add_verdict(path: Path, row: dict) -> None:
     with path.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def applicable(version: str, trace: Trace) -> bool:
+    """Select likely questions without consulting the expected answer or any judgment."""
+    if version != "questions":
+        return True
+    return any(
+        re.search(
+            r"\?|\b(?:please (?:tell|give|specify|clarify|provide)|let me know)\b",
+            turn["reply"],
+            re.I,
+        )
+        for turn in trace.turns
+    )
