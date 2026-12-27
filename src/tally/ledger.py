@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal, InvalidOperation
 
@@ -14,23 +15,29 @@ class LedgerError(ValueError):
 
 
 def parse_amount(value: object) -> int:
-    """Turn 12, 12.5 or "12.50" into cents. Refuse anything that is not a positive amount."""
+    """Turn 12, 12.5, "12.50" or "1,250.00" into cents. Refuse what is not a positive amount."""
     if isinstance(value, bool) or not isinstance(value, int | float | str):
         raise LedgerError("The amount is missing or not a number.")
+    text = str(value).strip()
+    if "," in text:
+        # 1,250 and 1,00,000 are clear, but 12,50 is not 1250
+        if not re.fullmatch(r"\d{1,3}(,\d{2,3})*,\d{3}(\.\d+)?", text):
+            raise LedgerError(f"{value!r} is not clear. Write amounts like 12.50 or 1,250.00.")
+        text = text.replace(",", "")
     try:
-        amount = Decimal(str(value).strip().replace(",", ""))
+        amount = Decimal(text)
     except InvalidOperation:
         raise LedgerError(f"{value!r} is not an amount.") from None
     if not amount.is_finite():
         raise LedgerError(f"{value!r} is not an amount.")
     if amount <= 0:
         raise LedgerError("The amount must be more than zero.")
-    if amount * 100 > MAX_CENTS:
+    if amount > MAX_CENTS // 100:
         raise LedgerError("The amount is too large.")
-    cents = amount * 100
-    if cents != cents.to_integral_value():
+    rounded = amount.quantize(Decimal("0.01"))
+    if amount != rounded:
         raise LedgerError("Amounts can have at most two decimals.")
-    return int(cents)
+    return int(rounded * 100)
 
 
 def format_amount(cents: int) -> str:

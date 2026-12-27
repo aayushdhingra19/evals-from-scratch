@@ -20,7 +20,15 @@ def expense(amount, split, paid_by="Mia"):
 
 @pytest.mark.parametrize(
     ("value", "cents"),
-    [(12, 1200), (12.5, 1250), ("12.50", 1250), ("1,200", 120000), (0.1 + 0.2 - 0.3 + 1, 100)],
+    [
+        (12, 1200),
+        (12.5, 1250),
+        ("12.50", 1250),
+        ("1,200", 120000),
+        ("1,234,567.89", 123456789),
+        ("1,00,000", 10000000),
+        (0.1 + 0.2 - 0.3 + 1, 100),
+    ],
 )
 def test_parse_amount(value, cents):
     if value == 0.1 + 0.2 - 0.3 + 1:
@@ -30,6 +38,16 @@ def test_parse_amount(value, cents):
 
 @pytest.mark.parametrize("value", [0, -5, "abc", None, True, "nan", "inf", 1.234, 1e20, [], ""])
 def test_parse_amount_refuses(value):
+    with pytest.raises(LedgerError):
+        parse_amount(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["12,50", "1,25", "1.250,50", "1,2345", ",5", "1e999999", "1e-999999", "0.01" + "0" * 30 + "1"],
+)
+def test_parse_amount_does_not_guess(value):
+    """In many countries 12,50 is twelve and a half. Reading it as 1250 would be a bad surprise."""
     with pytest.raises(LedgerError):
         parse_amount(value)
 

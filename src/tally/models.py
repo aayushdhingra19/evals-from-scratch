@@ -76,6 +76,9 @@ class Model(Protocol):
 
     name: str
 
+    def load(self) -> None:
+        """Get ready. Raises an error if the model cannot be used at all."""
+
     def complete(self, messages: list[dict], *, schema: dict, max_tokens: int = 400) -> str: ...
 
 
@@ -88,6 +91,9 @@ class ScriptedModel:
         self.outputs = [o if isinstance(o, str) else json.dumps(o) for o in outputs]
         self.requests: list[list[dict]] = []
 
+    def load(self) -> None:
+        pass
+
     def complete(self, messages: list[dict], *, schema: dict, max_tokens: int = 400) -> str:
         self.requests.append([dict(message) for message in messages])
         if not self.outputs:
@@ -97,7 +103,7 @@ class ScriptedModel:
 
 def _neutralise(text: str) -> str:
     """Keep text from users from being read as chat control tokens such as <|turn>."""
-    text = re.sub(r"<\|?\w+\|>|<\|\w+>", lambda m: m[0].replace("|", "¦"), text)
+    text = re.sub(r"<\|?[\w\"]+\|>|<\|[\w\"]+>", lambda m: m[0].replace("|", "¦"), text)
     return re.sub(r"<(bos|eos|pad|unk|mask)>", r"< \1>", text)
 
 
@@ -146,6 +152,10 @@ class LocalModel:
             bos_token=piece(self._llm.token_bos()),
             eos_token=piece(self._llm.token_eos()),
         )
+
+    def load(self) -> None:
+        """Read the file into memory now, not at the first message."""
+        _ = self._template
 
     def _tokens(self, messages: list[dict]) -> list[int]:
         clean = [{**m, "content": _neutralise(m["content"])} for m in messages]

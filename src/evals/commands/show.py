@@ -59,7 +59,8 @@ def _failure(trace: Trace, row: dict) -> None:
         for step in turn["steps"]:
             outcome = f"error: {step['error']}" if "error" in step else "ok"
             print(cut(f"  call:  {step['tool']} {_json(step['args'])} -> {outcome}"))
-        print(wrap("  reply: ", turn["reply"]))
+        if turn["reply"] or not trace.error:
+            print(wrap("  reply: ", turn["reply"]))
     _failed_checks(row)
 
 
@@ -92,7 +93,8 @@ def _full(trace: Trace, row: dict) -> None:
                 print(wrap("error:   ", step["error"]))
             else:
                 print(wrap("result:  ", _json(step["result"])))
-        print(wrap("reply:   ", turn["reply"]))
+        if turn["reply"] or not trace.error:
+            print(wrap("reply:   ", turn["reply"]))
         print(f"time:    {turn['seconds']}s")
     print()
     if trace.error:

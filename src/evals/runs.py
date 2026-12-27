@@ -18,11 +18,14 @@ from evals.checks import Result
 from evals.traces import Trace
 
 RUNS = Path(os.environ.get("EVALS_RUNS", "runs"))
+LIVE = "live"  # the traces of `tally chat` have ids that start with this
 
 
 def check_name(name: str) -> str:
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", name):
         raise ValueError(f"{name!r} is not a run name: use a-z, 0-9, '.', '_' and '-'")
+    if name == LIVE:
+        raise ValueError(f"{LIVE!r} stands for the conversations of `tally chat`, not for a run")
     return name
 
 

@@ -23,7 +23,7 @@ class Trace:
     prompt: str  # version of the system prompt
     created: str  # UTC, ISO 8601
     before: dict  # the ledger as a dictionary, before the conversation
-    turns: list[dict]  # from Assistant.send: user, steps, reply, seconds
+    turns: list[dict]  # from Assistant.send: user, steps, reply ("" after a crash), seconds
     after: dict  # the ledger after the conversation
     error: str | None = None  # set when the program itself failed
 
@@ -61,8 +61,9 @@ def record(case: Case, model: Model, prompt: str, run: str) -> Trace:
     turns, error = [], None
     try:
         assistant = Assistant(model, ledger, prompt)
+        turns = assistant.turns
         for text in case.turns:
-            turns.append(assistant.send(text))
+            assistant.send(text)
     except Exception as problem:  # a crash of the product is a result, not the end of the run
         error = f"{type(problem).__name__}: {problem}"
     return Trace(

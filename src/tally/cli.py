@@ -25,11 +25,15 @@ def _load_ledger(path: Path, me: str | None, people: str | None) -> Ledger:
     if path.exists():
         if me or people:
             raise LedgerError(f"{path} exists already. Leave out --me and --people to use it.")
-        return Ledger.from_dict(json.loads(path.read_text(encoding="utf-8")))
+        try:
+            return Ledger.from_dict(json.loads(path.read_text(encoding="utf-8")))
+        except (ValueError, TypeError, AttributeError, KeyError) as error:
+            raise LedgerError(f"{path} is damaged ({error}). Repair or move it.") from None
     if not me or not people:
         raise LedgerError("For a new ledger, say who is in it: --me Mia --people Mia,Sam,Ana")
-    names = [name.strip() for name in people.split(",")]
-    return Ledger(me.strip(), names if me.strip() in names else [me.strip(), *names])
+    me, names = me.strip(), [name.strip() for name in people.split(",")]
+    listed = next((name for name in names if name.lower() == me.lower()), None)
+    return Ledger(listed or me, names if listed else [me, *names])
 
 
 def _save(path: Path, text: str) -> None:
@@ -39,55 +43,76 @@ def _save(path: Path, text: str) -> None:
     partial.replace(path)
 
 
-def _chat(args: argparse.Namespace) -> int:
-    path = Path(args.ledger)
-    ledger = _load_ledger(path, args.me, args.people)
-    before = ledger.to_dict()
-    model = LocalModel(MODELS[args.model])
-    assistant = Assistant(model, ledger, args.prompt)
-    started = datetime.now(UTC)
-    trace_id = f"live/{started:%Y%m%d-%H%M%S}"
-    turns: list[dict] = []
-    print(f"You are {ledger.me}. The group: {', '.join(ledger.people)}. Empty line to stop.")
+def _talk(assistant: Assistant, path: Path, trace: bool) -> None:
+    """Answer messages until an empty line. The ledger is saved whatever happens."""
     while True:
         try:
             text = input("> ").strip()
         except (EOFError, KeyboardInterrupt):
             print()
-            break
+            return
         if not text:
-            break
+            return
         try:
-            turn = assistant.send(text)
-        except ValueError as error:  # the conversation no longer fits the model
-            print(f"{error} Start a new chat; the ledger is kept.")
-            break
-        turns.append(turn)
-        for step in turn["steps"] if args.trace else []:
+            turn = assistant.send(text.encode("utf-8", "replace").decode())
+        finally:
+            _save(path, json.dumps(assistant.ledger.to_dict(), indent=2, ensure_ascii=False) + "\n")
+        for step in turn["steps"] if trace else []:
             print("  ", json.dumps(step, ensure_ascii=False))
         print(turn["reply"])
-        _save(path, json.dumps(ledger.to_dict(), indent=2, ensure_ascii=False) + "\n")
-    if turns:
-        trace = {
-            "id": trace_id,
-            "case_id": trace_id.removeprefix("live/"),
-            "skill": "live",
-            "scenario": "live",
-            "persona": "live",
-            "source": "real",
-            "model": model.name,
-            "prompt": args.prompt,
-            "created": started.isoformat(timespec="seconds"),
-            "before": before,
-            "turns": turns,
-            "after": ledger.to_dict(),
-            "error": None,
-        }
-        log = HOME / "traces.jsonl"
-        log.parent.mkdir(parents=True, exist_ok=True)
-        with log.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(trace, ensure_ascii=False) + "\n")
+
+
+def _chat(args: argparse.Namespace) -> int:
+    path = Path(args.ledger)
+    ledger = _load_ledger(path, args.me, args.people)
+    before = ledger.to_dict()
+    model = LocalModel(MODELS[args.model])
+    model.load()
+    assistant = Assistant(model, ledger, args.prompt)
+    started = datetime.now(UTC)
+    error = None
+    print(f"You are {ledger.me}. The group: {', '.join(ledger.people)}. Empty line to stop.")
+    try:
+        _talk(assistant, path, args.trace)
+    except KeyboardInterrupt:
+        error = "stopped by the user before there was a reply"
+        print()
+    except ValueError as problem:  # the conversation no longer fits the model
+        error = f"{type(problem).__name__}: {problem}"
+        print(f"{problem} Start a new chat; the ledger is kept.")
+    except Exception as problem:
+        error = f"{type(problem).__name__}: {problem}"
+        raise
+    finally:
+        if assistant.turns:
+            _log(assistant, args.prompt, started, before, error)
     return 0
+
+
+def _log(
+    assistant: Assistant, prompt: str, started: datetime, before: dict, error: str | None
+) -> None:
+    """Add the conversation to traces.jsonl, in the same form as evals.traces.Trace."""
+    name = f"{started:%Y%m%d-%H%M%S}"
+    trace = {
+        "id": f"live/{name}",
+        "case_id": name,
+        "skill": "live",
+        "scenario": "live",
+        "persona": "live",
+        "source": "real",
+        "model": assistant.model.name,
+        "prompt": prompt,
+        "created": started.isoformat(timespec="seconds"),
+        "before": before,
+        "turns": assistant.turns,
+        "after": assistant.ledger.to_dict(),
+        "error": error,
+    }
+    log = HOME / "traces.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(trace, ensure_ascii=False) + "\n")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -114,9 +139,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         return args.run(args)
-    except (FileNotFoundError, LedgerError, RuntimeError) as error:
+    except (FileNotFoundError, ValueError, RuntimeError) as error:
         print(f"tally: {error}", file=sys.stderr)
         return 2
+    except KeyboardInterrupt:
+        print("stopped", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":
