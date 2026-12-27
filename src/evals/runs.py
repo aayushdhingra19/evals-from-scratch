@@ -57,7 +57,9 @@ class Run:
         write_jsonl(self.folder / "traces.jsonl", [trace.to_dict() for trace in self.traces])
         write_jsonl(self.folder / "results.jsonl", self.results)
         text = json.dumps(self.meta, indent=2, ensure_ascii=False) + "\n"
-        (self.folder / "meta.json").write_text(text, encoding="utf-8")
+        partial = self.folder / "meta.json.part"
+        partial.write_text(text, encoding="utf-8")
+        partial.replace(self.folder / "meta.json")  # in one step: it marks the run as finished
         return self.folder
 
 

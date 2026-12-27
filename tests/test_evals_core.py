@@ -4,7 +4,7 @@ import sys
 import pytest
 from helpers import add, make_case, play, say
 
-from evals import cases, cli, labels, runs
+from evals import cases, cli, commands, labels, runs
 from evals.checks import CHECKS, check, grade
 from evals.cli import main
 from evals.runs import Run, load_run, result_row, run_names
@@ -163,3 +163,14 @@ def test_cli(capsys):
     assert main(["cases"]) == 0
     assert "cases" in capsys.readouterr().out
     assert main(["cases", "--skill", "nope"]) == 2
+
+
+def test_a_command_may_have_an_argument_called_run(tmp_path, monkeypatch, capsys):
+    (tmp_path / "sort_of.py").write_text(
+        "HELP = 'for this test'\n"
+        "def add_arguments(parser): parser.add_argument('run')\n"
+        "def run(args): print('got', args.run); return 0\n"
+    )
+    monkeypatch.setattr(commands, "__path__", [*commands.__path__, str(tmp_path)])
+    assert main(["sort_of", "first"]) == 0
+    assert "got first" in capsys.readouterr().out

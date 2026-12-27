@@ -191,15 +191,17 @@ def _compare_people(person: str, other: str, names: list[str], split: str) -> No
     if person == other:
         raise ValueError("name two different people")
     first, second = _opinions(person, names), _opinions(other, names)
-    both = [
+    wanted = {
         i
-        for i in first
-        if i in second
-        and (not names or i.partition("/")[0] in names)
-        and split in ("all", split_of(_case(i)))
-    ]
+        for i in {**first, **second}
+        if (not names or i.partition("/")[0] in names) and split in ("all", split_of(_case(i)))
+    }
+    both = [i for i in first if i in second and i in wanted]
     print(f"{person} compared with {other}: {', '.join(names) or 'all traces'} (split {split})")
     _print_size(both)
+    for name, opinions in ((person, first), (other, second)):
+        if missing := len(wanted - opinions.keys()):
+            print(f"left out: {missing} not labelled by {name}")
     if not both:
         return
     table = Table.of((first[i][0], second[i][0]) for i in both)

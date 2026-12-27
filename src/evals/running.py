@@ -19,7 +19,7 @@ from evals.labels import labellers, load_labels
 from evals.runs import Run, result_row
 from evals.tables import cut
 from evals.traces import Trace, record
-from tally.assistant import load_prompt
+from tally.assistant import Assistant, load_prompt
 from tally.models import Model
 from tally.skills import all_tools
 
@@ -114,6 +114,7 @@ def execute(
         if unknown := set(case.expect) - set(CHECKS):
             raise ValueError(f"case {case.id}: unknown checks {sorted(unknown)}")
         case.ledger()
+    Assistant(model, cases[0].ledger(), prompt)  # a prompt that cannot be used
 
     partial = run.folder / "partial.jsonl"
     started, traces = _start(partial, _settings(cases, model, prompt))

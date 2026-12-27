@@ -18,14 +18,14 @@ def build_parser() -> argparse.ArgumentParser:
         module = importlib.import_module(f"evals.commands.{info.name}")
         subparser = subparsers.add_parser(info.name, help=module.HELP, description=module.HELP)
         module.add_arguments(subparser)
-        subparser.set_defaults(run=module.run)
+        subparser.set_defaults(_run=module.run)  # `run` may be an argument of the command
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        code = args.run(args)
+        code = args._run(args)
         sys.stdout.flush()  # what is still in the buffer can fail too
         return code
     except BrokenPipeError:  # for example `evals show r | head`

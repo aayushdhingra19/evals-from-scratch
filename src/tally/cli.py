@@ -10,7 +10,7 @@ from pathlib import Path
 
 from tally.assistant import DEFAULT_PROMPT, Assistant
 from tally.ledger import Ledger, LedgerError
-from tally.models import HOME, MODELS, LocalModel, download
+from tally.models import HOME, MODELS, LocalModel, TooLong, download
 
 DEFAULT_MODEL = "gemma-4-e2b"
 
@@ -77,7 +77,7 @@ def _chat(args: argparse.Namespace) -> int:
     except KeyboardInterrupt:
         error = "stopped by the user before there was a reply"
         print()
-    except ValueError as problem:  # the conversation no longer fits the model
+    except TooLong as problem:
         error = f"{type(problem).__name__}: {problem}"
         print(f"{problem} Start a new chat; the ledger is kept.")
     except Exception as problem:

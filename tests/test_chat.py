@@ -8,7 +8,7 @@ from helpers import add, make_case, play, say
 from tally import cli
 from tally.assistant import GAVE_UP, GAVE_UP_CHANGED, MAX_STEPS, Assistant
 from tally.ledger import Ledger
-from tally.models import ScriptedModel, _neutralise
+from tally.models import ScriptedModel, TooLong, _neutralise
 
 GROUP = ["Mia", "Sam", "Ana"]
 
@@ -57,7 +57,8 @@ def test_a_chat_is_saved_and_continued(chat):
 @pytest.mark.parametrize(
     ("problem", "code"),
     [
-        (ValueError("The conversation is too long: 4000 tokens."), 0),
+        (TooLong("The conversation is too long: 4000 tokens."), 0),
+        (ValueError("Failed to parse grammar"), 2),
         (RuntimeError("llama_decode returned 1"), 2),
         (KeyboardInterrupt(), 0),
     ],
@@ -122,6 +123,7 @@ def test_a_crashed_trace_shows_the_message_that_crashed_it():
         '{"tool": ["add_expense"], "args": {}}',
         '{"tool": "get_balances", "args": {"person": ' + "9" * 5000 + "}}",
         "[" * 100_000,
+        '{"tool": "get_balances", "args": {"person": 1e999}}',  # infinity is not JSON
         '{"reply": "half an emoji \\ud83d"}',
     ],
 )
@@ -129,7 +131,7 @@ def test_output_that_cannot_be_used_is_a_failed_call(output):
     tally = Assistant(ScriptedModel([output, say("ok")]), Ledger("Mia", list(GROUP)))
     turn = tally.send("hi")
     assert "error" in turn["steps"][0] and turn["reply"] == "ok"
-    json.dumps(turn, ensure_ascii=False).encode()
+    json.dumps(turn, ensure_ascii=False, allow_nan=False).encode()
 
 
 @pytest.mark.parametrize("token", ["<|turn>", "<turn|>", "<|im_start|>", '<|"|>', "<bos>"])

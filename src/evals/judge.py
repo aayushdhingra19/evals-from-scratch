@@ -26,10 +26,11 @@ from evals.cases import read_jsonl
 from evals.traces import Trace
 from tally import models
 from tally.ledger import Ledger, format_amount
-from tally.models import Model
+from tally.models import Model, TooLong
 
 LIVE = "live"  # stands for the conversations from `tally chat`, where others name a run
 MAX_TOKENS = 500
+RESERVED = {"trace_id", "passed", "verdict", "input", "error"}  # no names for a prompt's fields
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,7 @@ def load_judge_prompt(version: str) -> JudgePrompt:
     )
     fields = re.split(r" *, *", match[1]) if match else []
     names_ok = all(re.fullmatch(r"[a-z_]+", field) for field in fields)
-    if not names_ok or "critique" not in fields or {"verdict", "input", "error"} & set(fields):
+    if not names_ok or "critique" not in fields or RESERVED & set(fields):
         raise ValueError(f"judge prompt {version}: start it with 'fields:' and list 'critique'")
     return JudgePrompt(version, fields, match[2].strip())
 
@@ -124,9 +125,7 @@ class Judge:
         row = {"trace_id": trace.id, "passed": None, "critique": ""}
         try:
             output = self.model.complete(messages, schema=self.schema, max_tokens=MAX_TOKENS)
-        except ValueError as error:
-            if "too long" not in str(error):  # e.g. a broken model file, which is not a verdict
-                raise
+        except TooLong as error:  # any other error, e.g. a broken model file, is not a verdict
             row["error"] = str(error)
         else:
             row |= self._read(output) or {"error": f"no usable answer: {output}"}

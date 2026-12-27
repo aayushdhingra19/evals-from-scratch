@@ -11,7 +11,7 @@ from evals.commands import judge as command
 from evals.judge import Judge, load_judge_prompt, prompt_versions, render, split_name, split_of
 from evals.runs import Run, result_row
 from tally import models
-from tally.models import ScriptedModel
+from tally.models import ScriptedModel, TooLong
 
 GROUP = ["Mia", "Sam", "Ana"]
 SEATS = {"description": "seats", "amount": 9, "paid_by": "Sam", "split": [{"name": "Mia"}]}
@@ -114,14 +114,19 @@ def test_a_new_version_is_only_a_file(tmp_path, monkeypatch):
     assert split_name("v3-short-qwen3.5-9b") == ("v3-short", "qwen3.5-9b")
     schema = Judge(ScriptedModel([]), "v3-short").schema
     assert list(schema["properties"]) == ["guess", "critique", "verdict"] == schema["required"]
-    for head in ["", "---\nfields: guess\n---\n", "---\nfields: critique, verdict\n---\n"]:
+    for head in [
+        "",
+        "---\nfields: guess\n---\n",
+        "---\nfields: critique, verdict\n---\n",
+        "---\nfields: passed, critique\n---\n",
+    ]:
         file.write_text(f"{head}Be fair.", encoding="utf-8")
         with pytest.raises(ValueError, match="fields"):
             load_judge_prompt("v3-short")
 
 
 def test_unknown_names():
-    with pytest.raises(ValueError, match="v1, v2"):
+    with pytest.raises(ValueError, match="there are: .*v2"):
         load_judge_prompt("v99")
     with pytest.raises(ValueError, match="v2-qwen3.5-9b"):
         split_name("v99-qwen3.5-9b")
@@ -171,7 +176,7 @@ def test_unusable_output_is_neither_pass_nor_fail(output):
 def test_a_trace_that_is_too_long_is_not_judged():
     class Full(ScriptedModel):
         def complete(self, messages, *, schema, max_tokens=400):
-            raise ValueError("The conversation is too long: 5000 tokens.")
+            raise TooLong("The conversation is too long: 5000 tokens.")
 
     row = Judge(Full([]), "v1").judge(play(make_case(), say("ok")))
     assert row["passed"] is None and "too long" in row["error"]

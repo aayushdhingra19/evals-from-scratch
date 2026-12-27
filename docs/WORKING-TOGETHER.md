@@ -1,8 +1,8 @@
 # Working together
 
-Two people build this, at the same time, without waiting for each other. Nobody owns a layer. Each
-of us builds features that go through several of them: the assistant, its tests, the review of
-traces, and the measurements.
+We are two people working on this at the same time, and neither of us should have to wait for the
+other. That's why nobody owns a layer. Each of us takes whole features, and a feature usually needs
+some work on the assistant, its test cases, the review of traces and the measurements.
 
 ## Who builds what
 
@@ -14,11 +14,12 @@ traces, and the measurements.
 | **Level 3 and after** | second version of the prompt, measured against the first | history of all runs, A/B test, training data from reviewed traces |
 | **Both** | label the same traces, then compare | label the same traces, then compare |
 
-Every open part is an [issue](https://github.com/aayushdhingra19/evals-from-scratch/issues).
+Everything that is still open has an [issue](https://github.com/aayushdhingra19/evals-from-scratch/issues).
 
-## Why we do not get in each other's way
+## How we stay out of each other's way
 
-New things are new files. The code finds them by itself, there is no list to add them to.
+Almost everything you add is a new file, and the code finds it by itself. There is no list where you
+have to register it.
 
 | To add | Create | Found by |
 |---|---|---|
@@ -29,14 +30,19 @@ New things are new files. The code finds them by itself, there is no list to add
 | a version of the prompt | `src/tally/prompts/<version>.md` | `tally.assistant.load_prompt` |
 | your labels | `labels/<your name>.jsonl`, written by the review page | `evals.labels` |
 
-Files that both of us may need to change (`ledger.py`, `checks.py`, `traces.py`): keep the change
-small and merge it as its own pull request first.
+We may both need to change `ledger.py`, `checks.py` or `traces.py`. If you do, keep the change small
+and merge it first, in a pull request of its own.
 
 ## Rules
 
-- One branch and one pull request per feature. The other person may review it, but does not have to.
-- `uv run pytest` and `uv run ruff check .` pass before merging. CI checks the same.
-- Tests never load a real model. `tests/helpers.py` plays prepared outputs instead.
-- A new tool changes the prompt of every conversation. After adding one, run all suites again,
-  not only the new one.
-- Labels are a person's own judgement. Do not generate them and do not look at each other's first.
+- Every feature gets its own branch and pull request. The other person can review it but doesn't have
+  to.
+- Before merging, `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .` have to
+  pass. CI runs the same three.
+- Tests never load a real model. Use `tests/helpers.py`, which plays prepared outputs.
+- A new tool changes the prompt of every conversation, so run all suites again after adding one.
+- Your labels are your own judgement. Read and label every conversation yourself, and don't look at
+  the other person's labels until you have both finished.
+- A label only stores the name of the run and the case. When we both label a run, one of us makes it
+  and shares the files. If we each made our own under the same name, we would be labelling different
+  conversations.
