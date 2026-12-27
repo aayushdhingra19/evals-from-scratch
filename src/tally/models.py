@@ -50,6 +50,23 @@ MODELS = {
             "31d3a3c630d4e71a7416498c42660dd3805066948acaec76a47e1ffac7010132",
             3041378400,
         ),
+        # These two judge the conversations in Level 2.
+        ModelFile(
+            "qwen3.5-9b",
+            "Qwen3.5-9B-Q4_K_M.gguf",
+            "unsloth/Qwen3.5-9B-GGUF",
+            "3885219b6810b007914f3a7950a8d1b469d598a5",
+            "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+            5680522464,
+        ),
+        ModelFile(
+            "qwen3.5-4b",
+            "Qwen3.5-4B-Q4_K_M.gguf",
+            "unsloth/Qwen3.5-4B-GGUF",
+            "e87f176479d0855a907a41277aca2f8ee7a09523",
+            "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+            2740937888,
+        ),
     ]
 }
 
@@ -96,7 +113,9 @@ class LocalModel:
         self.name = file.name
         self.path = path or file.path
         if not self.path.exists():
-            raise FileNotFoundError(f"{self.path} is missing. Run `tally download` first.")
+            raise FileNotFoundError(
+                f"{self.path} is missing. Run `tally download {self.name}` first."
+            )
         self._prefix: list[int] | None = None
         self._state = None
 

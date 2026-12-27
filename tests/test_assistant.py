@@ -3,7 +3,7 @@ import json
 from helpers import add, say
 
 from tally.assistant import GAVE_UP, MAX_STEPS, Assistant, action_schema
-from tally.cli import main
+from tally.cli import DEFAULT_MODEL, main
 from tally.ledger import Ledger
 from tally.models import MODELS, ScriptedModel, download
 from tally.skills import all_tools
@@ -77,4 +77,4 @@ def test_cli_errors(tmp_path, capsys, monkeypatch):
     assert main(["download", "nope"]) == 2
     assert main(["chat", "--ledger", str(tmp_path / "l.json")]) == 2
     assert "--people" in capsys.readouterr().err
-    assert list(MODELS) == ["gemma-4-e2b"]
+    assert DEFAULT_MODEL in MODELS

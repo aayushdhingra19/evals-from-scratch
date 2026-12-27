@@ -33,7 +33,7 @@ def test_crash_is_a_failed_result():
 @pytest.mark.parametrize(
     ("reply", "name"),
     [
-        ("Saved as exp_0b5b105f.", "no_internal_ids"),
+        ("The id is exp_0b5b105f.", "no_internal_ids"),
         ("  ", "reply_is_text"),
         ('{"tool": 1}', "reply_is_text"),
     ],
