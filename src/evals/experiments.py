@@ -4,7 +4,7 @@ import math
 import random
 from statistics import NormalDist
 
-from tally.assistant import GAVE_UP
+from tally.assistant import GAVE_UP, GAVE_UP_CHANGED
 from tally.experiments import PROMPTS, assign
 
 Z = NormalDist().inv_cdf(0.975)
@@ -27,7 +27,7 @@ def outcomes(rows: list[dict], experiment: str) -> dict[str, list[bool]]:
             continue
         seen.add(user)
         first = row["turns"][0]
-        ok = bool(first["reply"].strip()) and first["reply"] != GAVE_UP
+        ok = bool(first["reply"].strip()) and first["reply"] not in (GAVE_UP, GAVE_UP_CHANGED)
         groups[group].append(ok and not any("error" in step for step in first["steps"]))
     return groups
 

@@ -39,3 +39,24 @@ def test_simulated_power_and_false_positives():
     for lift in (0.05, 0.10):
         assert 0.035 < simulate(users_per_arm(lift), 0, 5000) <= 0.05
     assert 0.76 < simulate(400, 0.10, 2000) < 0.84
+
+
+def test_crash_and_both_fallbacks_count_as_unsuccessful():
+    from evals.experiments import outcomes
+    from tally.assistant import GAVE_UP, GAVE_UP_CHANGED
+    from tally.experiments import PROMPTS
+
+    rows = []
+    for user, reply in zip(("u1", "u2", "u3"), ("", GAVE_UP, GAVE_UP_CHANGED), strict=True):
+        group = assign(user, "demo")
+        rows.append(
+            dict(
+                user=user,
+                experiment="demo",
+                variant=group,
+                prompt=PROMPTS[group],
+                turns=[dict(reply=reply, steps=[])],
+            )
+        )
+    groups = outcomes(rows, "demo")
+    assert groups["A"] + groups["B"] == [False] * 3
