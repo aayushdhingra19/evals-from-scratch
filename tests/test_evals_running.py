@@ -243,3 +243,8 @@ def test_show_an_empty_run(capsys):
     runs.Run("empty", {}).save()
     assert main(["show", "empty", "--failed"]) == 0
     assert "0/0 passed" in capsys.readouterr().out
+
+
+def test_finished_run_keeps_case_fingerprint(runs_folder):
+    execute(three_cases(), ScriptedModel([say("a"), say("b"), say("c")]))
+    assert len(load_run("r").meta["cases_sha256"]) == 64

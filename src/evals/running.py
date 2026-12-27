@@ -149,6 +149,7 @@ def execute(
         "prompt": prompt,
         "prompt_sha256": settings["prompt_sha256"],
         "tools_sha256": settings["tools_sha256"],
+        "cases_sha256": settings["cases_sha256"],
         "tools": list(all_tools()),
         "cases": len(cases),
         "started": started,
