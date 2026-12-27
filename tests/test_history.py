@@ -40,3 +40,16 @@ def test_separate_case_sets_even_if_an_id_is_reused(tmp_path, monkeypatch):
     assert len(sections) == 4
     assert any("first" in s and "second" in s for s in sections)
     assert all("not comparable" in s for s in sections)
+
+
+def test_changed_expectations_and_unverified_legacy_runs_stand_alone(tmp_path, monkeypatch):
+    monkeypatch.setattr(runs, "RUNS", tmp_path)
+    for name, value in [("first", 1), ("second", 2), ("old", 1), ("older", 1)]:
+        case = make_case(expect={"reply_is_text": value})
+        run = running.execute([case], ScriptedModel([say("OK")]), "v1", name)
+        if name.startswith("old"):
+            run.meta.pop("cases_sha256", None)
+            run.save()
+    path = tmp_path / "report.html"
+    assert main(["history", "--out", str(path)]) == 0
+    assert path.read_text().count("<section>") == 4

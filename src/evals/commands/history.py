@@ -75,10 +75,13 @@ dd {margin: 0}
 
 def _case_set(run: Run) -> tuple | str:
     """Compare saved inputs, not today's suite. A crash can hide later messages."""
+    fingerprint = run.meta.get("cases_sha256")
+    if not fingerprint:
+        return run.name
     rows = {row["case_id"]: sorted(c["check"] for c in row["checks"]) for row in run.results}
     if set(rows) != {t.case_id for t in run.traces} or any(t.error for t in run.traces):
         return run.name
-    return tuple(
+    return fingerprint, tuple(
         sorted(
             (
                 trace.case_id,
@@ -104,10 +107,12 @@ def run(args: argparse.Namespace) -> int:
     for index, (key, cards) in enumerate(groups.items(), 1):
         parts.append(f"<section><h2>Case set {index}</h2>")
         if isinstance(key, str):
-            parts.append("<p>Incomplete inputs or results. This run stands alone.</p>")
+            parts.append(
+                "<p>Missing case fingerprint or incomplete data. This run stands alone.</p>"
+            )
         else:
             parts.append(
-                f"<p>{len(key)} cases · Same IDs, skills, messages, ledgers and check names.</p>"
+                f"<p>{len(key[1])} cases · Same IDs, skills, messages, ledgers and check names.</p>"
             )
         if len(groups) > 1:
             parts.append("<p>These scores are not comparable with other case sets.</p>")
