@@ -7,7 +7,7 @@ from html import escape
 from math import sqrt
 from pathlib import Path
 
-from evals.runs import Run, load_run, run_names
+from evals.runs import Run, load_run, run_names, run_settings
 from tally.ledger import Ledger
 
 HELP = "write an offline page showing pass rates over time"
@@ -45,7 +45,8 @@ def _card(run: Run) -> str:
     return f"""<article>
     <h3>{escape(run.name)}</h3>
     <small>{escape(meta.get("started", ""))} · {escape(meta.get("model", "unknown model"))}
-    · Prompt {escape(meta.get("prompt", "unknown"))}</small>
+    · Prompt {escape(meta.get("prompt", "unknown"))}
+    · {escape(run_settings(meta))}</small>
     <p>Overall {_rate(run.results)}</p>
     <dl>{skills}</dl>
     <p>Most frequent failed checks · {failed or "None"}</p>
