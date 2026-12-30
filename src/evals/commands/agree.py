@@ -10,6 +10,7 @@ from evals.agreement import Table, corrected, corrected_interval, kappa, wilson
 from evals.cases import load_cases
 from evals.judge import (
     LIVE,
+    applicable,
     load_judge_prompt,
     load_traces,
     load_verdicts,
@@ -99,6 +100,10 @@ def _case(trace_id: str) -> str:
 
 def _compare_judge(judge: str, other: str, names: list[str], split: str) -> None:
     version, model = split_name(judge)
+    if version == "questions" and not other.endswith("-questions"):
+        raise ValueError(
+            "Use --with and a NAME-questions reviewer of question quality for this judge."
+        )
     prompt = load_judge_prompt(version)
     if not names:
         raise ValueError("name the run that the judge has judged")
@@ -109,7 +114,7 @@ def _compare_judge(judge: str, other: str, names: list[str], split: str) -> None
         if not path.exists():
             command = f"evals judge {name} --version {version} --model {model} --split {split}"
             raise FileNotFoundError(f"{path} is missing. Create it with `{command}`.")
-        found = load_traces(name, split)
+        found = [t for t in load_traces(name, split) if applicable(version, t)]
         traces += found
         verdicts |= load_verdicts(path, prompt, found)
 

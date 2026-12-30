@@ -10,6 +10,7 @@ from evals.judge import (
     LIVE,
     Judge,
     add_verdict,
+    applicable,
     judge_name,
     load_judge_prompt,
     load_traces,
@@ -41,7 +42,11 @@ def run(args: argparse.Namespace) -> int:
     if args.limit is not None and args.limit < 1:
         raise ValueError("--limit must be at least 1")
     path = verdict_file(args.name, judge_name(args.version, args.model))
-    traces = [trace for trace in load_traces(args.name, args.split) if not trace.error]
+    traces = [
+        trace
+        for trace in load_traces(args.name, args.split)
+        if not trace.error and applicable(args.version, trace)
+    ]
     if not traces:
         raise ValueError(f"there is nothing to judge in {args.name} (split {args.split})")
     done = load_verdicts(path, load_judge_prompt(args.version), traces)

@@ -19,6 +19,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     what.add_argument("run_name", metavar="RUN", nargs="?", help="the run to read")
     what.add_argument("--live", action="store_true", help="read your own chats with Tally instead")
     parser.add_argument("--as", dest="person", metavar="NAME", required=True, help="your name")
+    parser.add_argument(
+        "--questions", action="store_true", help="review questions separately under NAME-questions"
+    )
     parser.add_argument("--port", type=int, default=8020, help="default: 8020")
     parser.add_argument(
         "--sample",
@@ -41,7 +44,17 @@ def load_review(args: argparse.Namespace) -> Review:
         traces, results, title = run.traces, run.results, f"run {run.name}"
     if not traces:
         raise ValueError(f"there are no traces in {title}")
-    return Review(traces, results, args.person, title, args.sample)
+    person = args.person
+    if getattr(args, "questions", False):
+        from evals.judge import applicable
+
+        traces = [t for t in traces if applicable("questions", t)]
+        if not traces:
+            raise ValueError("No clarification questions to review.")
+        person = person.removesuffix("-questions") + "-questions"
+        title += " (question quality)"
+        results = []
+    return Review(traces, results, person, title, args.sample)
 
 
 def run(args: argparse.Namespace) -> int:
@@ -60,5 +73,5 @@ def run(args: argparse.Namespace) -> int:
     finally:
         server.server_close()
     listing = review.listing()
-    print(f"{listing['labelled']} of {listing['total']} labelled, in {label_file(args.person)}")
+    print(f"{listing['labelled']} of {listing['total']} labelled, in {label_file(review.person)}")
     return 0
