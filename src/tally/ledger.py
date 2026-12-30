@@ -6,6 +6,7 @@ import hashlib
 import re
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal, InvalidOperation
+from graphlib import CycleError, TopologicalSorter
 
 MAX_CENTS = 100_000_000_00
 
@@ -61,11 +62,20 @@ class Expense:
 
 
 @dataclass
+class Payment:
+    id: str
+    sender: str
+    receiver: str
+    cents: int
+
+
+@dataclass
 class Ledger:
     me: str
     people: list[str]
     expenses: list[Expense] = field(default_factory=list)
     next_number: int = 1
+    payments: list[Payment] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         lowered = [name.strip().lower() for name in self.people]
@@ -107,6 +117,16 @@ class Ledger:
         self.expenses.append(expense)
         return expense
 
+    def add_payment(self, sender: str, receiver: str, cents: int) -> Payment:
+        sender, receiver = self.person(sender), self.person(receiver)
+        if sender == receiver:
+            raise LedgerError("A payment needs two different people.")
+        if type(cents) is not int or cents <= 0:
+            raise LedgerError("A payment needs a positive number of whole cents.")
+        payment = Payment(self.new_id("pay"), sender, receiver, cents)
+        self.payments.append(payment)
+        return payment
+
     def balances(self) -> dict[str, int]:
         """What each person is owed (positive) or owes (negative) in total."""
         net = dict.fromkeys(self.people, 0)
@@ -114,16 +134,35 @@ class Ledger:
             net[expense.paid_by] += expense.cents
             for name, share in expense.shares.items():
                 net[name] -= share
+        for payment in self.payments:
+            net[payment.sender] += payment.cents
+            net[payment.receiver] -= payment.cents
         return net
 
+    def settlement(self) -> list[tuple[str, str, int]]:
+        """Pay the largest creditor from the largest debt until everyone is even."""
+        net = self.balances()
+        transfers = []
+        while any(net.values()):
+            sender = min(net, key=net.get)
+            receiver = max(net, key=net.get)
+            cents = min(-net[sender], net[receiver], MAX_CENTS)
+            transfers.append((sender, receiver, cents))
+            net[sender] += cents
+            net[receiver] -= cents
+        return transfers
+
     def debts(self) -> list[tuple[str, str, int]]:
-        """(debtor, creditor, cents) for every pair, after setting mutual debts off."""
+        """Keep pairwise debts, offsetting repayments and settled chains."""
         owed: dict[tuple[str, str], int] = {}
         for expense in self.expenses:
             for name, share in expense.shares.items():
                 if name != expense.paid_by:
                     key = (name, expense.paid_by)
                     owed[key] = owed.get(key, 0) + share
+        for payment in self.payments:
+            key = (payment.receiver, payment.sender)
+            owed[key] = owed.get(key, 0) + payment.cents
         result = []
         for i, first in enumerate(self.people):
             for second in self.people[i + 1 :]:
@@ -132,12 +171,39 @@ class Ledger:
                     result.append((first, second, difference))
                 elif difference < 0:
                     result.append((second, first, -difference))
-        return result
+        if not self.payments:
+            return result
+        # A pays C directly for A -> B -> C. Cancel the circular part only.
+        edges = {(a, b): amount for a, b, amount in result}
+        affected = {name for p in self.payments for name in (p.sender, p.receiver)}
+        previous = 0
+        while previous != len(affected):
+            previous = len(affected)
+            for a, b in edges:
+                if a in affected or b in affected:
+                    affected.update((a, b))
+        while True:
+            graph = TopologicalSorter()
+            for (a, b), amount in edges.items():
+                if amount and a in affected:
+                    graph.add(b, a)
+            try:
+                graph.prepare()
+                break
+            except CycleError as error:
+                cycle = error.args[1]
+                links = list(zip(cycle[:-1], cycle[1:], strict=True))
+                paid = min(edges[link] for link in links)
+                for link in links:
+                    edges[link] -= paid
+        return [(a, b, amount) for (a, b), amount in edges.items() if amount]
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict) -> Ledger:
-        rest = {key: value for key, value in data.items() if key != "expenses"}
-        return cls(**rest, expenses=[Expense(**e) for e in data.get("expenses", [])])
+        rest = data.copy()
+        expenses = [Expense(**e) for e in rest.pop("expenses", [])]
+        payments = [Payment(**p) for p in rest.pop("payments", [])]
+        return cls(**rest, expenses=expenses, payments=payments)
