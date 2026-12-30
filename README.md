@@ -48,6 +48,8 @@ uv run evals agree first --judge v2-qwen3.5-9b --with mia     # does it judge li
 uv run evals agree first --person mia --with sam              # and do two people agree?
 ```
 
+How well our judge does on 100 conversations we labelled is in [docs/JUDGE.md](docs/JUDGE.md).
+
 If two people label the same run, both should add `--sample 100` to `evals review`. They then get the
 same 100 conversations, and the page doesn't show either of them what the checks said. The rules we
 label by are in [docs/RUBRIC.md](docs/RUBRIC.md).
