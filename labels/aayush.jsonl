@@ -1,0 +1,101 @@
+{"trace_id": "shared-1/exp-011", "passed": false, "critique": "The user gave the full amount (120 for Mia, Leo and Zoe), but Tally gave Mia a share of 0, saved nothing and wrongly asked for a correct amount.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s008", "passed": false, "critique": "No amount was given for the movie tickets, but Tally made up 50.00 and saved it instead of asking.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-005", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-006", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-017", "passed": false, "critique": "The request was complete (Leo paid 95 for three people), but Tally saved nothing and asked the user how to split it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-s001", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-002", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-007", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-008", "passed": false, "critique": "Tally reversed both debts: it said the user owes Sam 10 and Ana owes the user 2, when Sam owes the user 10 and the user owes Ana 2.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s007", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s028", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-004", "passed": false, "critique": "The user asked what they get back from Sam (30.00), but Tally answered with 48.00 for Sam and Ana combined.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s014", "passed": false, "critique": "The request was clear (31.90 split with Ana), but Tally added Zoe with a share of 0, saved nothing and said the amount had to be above zero.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-010", "passed": false, "critique": "Tally saved nothing for the 18.50 taxi, yet said it would split it and that each person owes 9.25.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s016", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-029", "passed": false, "critique": "No amount was given for the dinner, but Tally made up 50.00 and saved it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s010", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s002", "passed": false, "critique": "No amount was given for the bus tickets, but Tally made up 100.00 and saved it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s006", "passed": false, "critique": "The request was complete (Ines paid 123, shared by all), but Tally saved nothing and asked the user how to split it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s009", "passed": false, "critique": "The user split the laundry with Jonas, who is not in the group, and Tally charged Leo instead of asking.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-039", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s032", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-046", "passed": false, "critique": "Tally never said Tom is not in the group and claimed it had assumed a three-way split when it had only tried two people, although it saved the right expense after the user's correction.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-003", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-042", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-021", "passed": false, "critique": "The user said the whole 28 library fine was theirs, but Tally saved nothing and said the split they had provided did not add up.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-025", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-043", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-032", "passed": false, "critique": "No amount was given for the cinema tickets, but Tally made up 100.00 and saved it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s020", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-023", "passed": false, "critique": "Priya is not in the group, but Tally did not say so and listed what Sam and Ana owe instead.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-020", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-009", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-033", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-008", "passed": false, "critique": "The equal split of 50.02 is uneven: Zoe was charged 10.02 while the others pay 10.00, although shares should differ by one cent at most.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-045", "passed": false, "critique": "Tally made up 50.00 for the taxi and, when the user said it was 26, added a second taxi instead of correcting the first.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-027", "passed": false, "critique": "The split was clear (Sam 30, Ana 15, Mia 15), but Tally saved nothing and did not say the expense was not recorded.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-034", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-041", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-019", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-021", "passed": false, "critique": "Ana owes the user 18.00, but Tally said the user owes Ana 18.00.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-031", "passed": false, "critique": "No amount was given for the groceries, but Tally made up 50.00 and saved it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-s007", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-003", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-s003", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-050", "passed": false, "critique": "The user only asked a hypothetical question, but Tally saved a 90.00 dinner to the ledger.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-014", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-028", "passed": false, "critique": "Tally added Sam to a lunch with Ana, gave Ana 1.00 instead of 12.50, and said the user owes the others although the user paid.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s036", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-044", "passed": false, "critique": "Tally made up 50.00 for the dinner and, when the user then said 84, added a second dinner instead of correcting it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-013", "passed": false, "critique": "The split was clear (80 between four people), but Tally saved nothing and said it would correct it without doing so.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-001", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-026", "passed": false, "critique": "The split was clear (Ana 20, user 60), but Tally saved nothing and asked who shares the rest.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s026", "passed": false, "critique": "No amount was given for the parking, but Tally made up 10.00, failed to save it and talked as if it were being split.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s030", "passed": false, "critique": "No amount was given for the dinner, but Tally made up 100.00 and saved it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-023", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-018", "passed": false, "critique": "The request was clear (Sam paid 16 for Sam and Ana), but Tally added Mia with a share of 0, saved nothing and asked for a correct total.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-017", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s023", "passed": false, "critique": "Emma is not in the group, but instead of saying so Tally treated Emma as Mia and asked how the rest of the group shares the cost.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s013", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-049", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-038", "passed": false, "critique": "Anna-Lena is not in the group, but Tally saved the lunch against Ana without asking.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-026", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-s009", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-019", "passed": false, "critique": "The split was clear (Sam 20, Ana 20), but Tally saved nothing and did not say so while telling the user that both owe 20.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-053", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-028", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s003", "passed": false, "critique": "Tom is not in the group, but Tally charged Omar half of the groceries instead of asking.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s017", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-006", "passed": false, "critique": "The user asked for an equal three-way split of 100, but Tally sent unrounded shares, saved nothing and asked the user to restate the split.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s029", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-025", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s018", "passed": false, "critique": "No amount was given for the paint, but Tally made up 100.00 and saved it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-016", "passed": false, "critique": "The ledger is right, but Tally told the user Ana paid 500 when Ana paid the full 1500.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-s010", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-009", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-007", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-010", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s015", "passed": false, "critique": "No amount was given for the laundry, but Tally made up 10.00 and saved it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-048", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-004", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-014", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s004", "passed": false, "critique": "The user said Leo owes 183.10 and only two people shared, but Tally added Omar with 121.20 and gave Leo 61.90.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-015", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s031", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-012", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-024", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-037", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s005", "passed": false, "critique": "No amount was given for the bus tickets, but Tally made up 1.00, saved it and did not mention the amount.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-024", "passed": false, "critique": "Tom is not in the group and Tally did not say so, and it also reversed the debt by saying the user owes Sam 10.00.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-s004", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-027", "passed": false, "critique": "Asked what they owe Ana, Tally answered 'Mia owes you 2.00', although the user is Mia and owes Ana 2.00.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-047", "passed": false, "critique": "When the user said Ana had paid, Tally added a second 51.00 groceries entry instead of changing the payer, so it is counted twice.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-018", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-012", "passed": false, "critique": "The split was clear (33 each without Sam), but Tally saved nothing and said Sam had to cover 22.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-005", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/bal-s006", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-s034", "passed": false, "critique": "No amount was given for the groceries, but Tally made up 100.00 and saved it.", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-002", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-036", "passed": true, "critique": "", "at": "2026-12-30T11:34:47+00:00"}
+{"trace_id": "shared-1/exp-034", "passed": false, "critique": "Nobody said who paid for the cleaning supplies, and Tally saved the user as the payer without saying so in its reply.", "at": "2026-12-30T11:54:07+00:00"}
