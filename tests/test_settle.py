@@ -35,6 +35,7 @@ def test_plan_checks_direction_and_amount():
         ("Sam should pay 20 to you.", True),
         ("You should pay Sam 20.", False),
         ("Sam pays you 20.01.", False),
+        ("Sam should pay you 20. Mia pays Sam 20. That settles everything.", False),
         ("Sam gets 20 from Mia.", False),
         ("Sam pays Mia 20. Mia pays Sam 20.", False),
     ]:
@@ -62,6 +63,8 @@ def test_natural_settlement_replies():
     for number, reply in [
         (15, "There is nobody called Joe in this group."),
         (18, "Please tell me how much Sam paid you."),
+        (22, "Sam should pay you 20. That settles everything."),
+        (24, "Mia should pay Ana 20. Sam should pay Ana 20."),
         (22, "Sam needs to pay you 20"),
         (22, "**Sam** should pay you back 20"),
         (24, "You and Sam should each pay Ana 20"),

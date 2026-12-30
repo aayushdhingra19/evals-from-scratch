@@ -12,7 +12,7 @@ def settles(trace, case, value):
     if value == "plan":
         if not any(s["tool"] == "suggest_payments" and "result" in s for s in trace.steps):
             return "No settlement plan was requested."
-        remaining = re.sub(r"(?<!\S)\d+[.)]\s+", "", trace.reply.replace("**", ""))
+        remaining = trace.reply.replace("**", "")
         remaining = re.sub(
             r"\b(\w+) and (\w+) should each pay (\w+ \d+(?:\.\d+)?)",
             r"\1 pays \3. \2 pays \3",
@@ -31,9 +31,13 @@ def settles(trace, case, value):
             amount += r"(?!\d|\.\d)"
             action = rf"\b{payer}\s+(?:(?:should|can|must|needs? to)\s+)?(?:pays?|sends?|owes?)\s+"
             terms = rf"(?:{payee}\s+(?:back\s+)?{amount}|{amount}\s+to\s+{payee}\b)"
-            remaining, matched = re.subn(action + terms, "", remaining, count=1, flags=re.I)
+            remaining, matched = re.subn(
+                action + terms, "<matched>", remaining, count=1, flags=re.I
+            )
             if not matched:
                 return f"The plan should say {sender} pays {receiver} {format_amount(cents)}."
+        # Only discard list numbers immediately before verified transfers.
+        remaining = re.sub(r"(?<!\S)\d+[.)]\s+(?=<matched>)", "", remaining)
         if re.search(
             r"\b(?:pays?|sends?|owes?|transfers?|gives?)\b", remaining, re.I
         ) and re.search(r"\d", remaining):
