@@ -1,0 +1,22 @@
+{
+  "guard": false,
+  "name": "all-tools-v2",
+  "model": "gemma-4-e2b",
+  "prompt": "v2",
+  "prompt_sha256": "389028d800e2eda5af633557def0a5ade507618bdcf164537290a33ac3ffe28c",
+  "tools_sha256": "298372cbc0346953667739da65561ebba9c4e771708c50384f997fdb815bcf6c",
+  "cases_sha256": "2a60a3d50d61fee43d78912263ed72717258c85078c06814c3613f37b1843d71",
+  "tools": [
+    "get_balances",
+    "delete_expense",
+    "list_expenses",
+    "change_expense",
+    "add_expense",
+    "record_payment",
+    "suggest_payments"
+  ],
+  "cases": 161,
+  "started": "2026-12-30T17:17:45+00:00",
+  "finished": "2026-12-30T17:55:15+00:00",
+  "seconds": 2239.08
+}
