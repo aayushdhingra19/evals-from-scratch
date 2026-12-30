@@ -21,7 +21,8 @@ from dataclasses import asdict, dataclass
 
 from evals.cases import Case
 from evals.traces import Trace
-from tally.ledger import Ledger, format_amount, parse_amount
+from tally.ledger import Ledger, LedgerError, format_amount, parse_amount
+from tally.skills import all_tools
 
 CheckFunction = Callable[[Trace, Case, object], str | None]
 
@@ -169,25 +170,48 @@ def stated_debts(text: str, people: list[str], me: str) -> list[tuple[list[str],
     return found
 
 
+def ledgers_after_turns(trace: Trace) -> list[dict]:
+    """The ledger as it was at the end of every turn, from playing the tool calls again.
+
+    A trace only stores the first and the last ledger. If the tools of today give another last
+    ledger than the stored one, they cannot tell what was in between, and that last one is used.
+    """
+    ledger, tools, states = Ledger.from_dict(trace.before), all_tools(), []
+    try:
+        for turn in trace.turns:
+            for step in turn["steps"]:
+                if "result" in step:
+                    tools[step["tool"]].run(ledger, step["args"])
+            states.append(ledger.to_dict())
+    except (KeyError, LedgerError):
+        states = []
+    if not states or ledger != Ledger.from_dict(trace.after):
+        return [trace.after] * len(trace.turns)
+    return states
+
+
+def _debts(state: dict) -> dict[tuple[str, str], int]:
+    return {(debtor, to): cents for debtor, to, cents in Ledger.from_dict(state).debts()}
+
+
 @check(always=True)
 def debts_are_true(trace: Trace, case: Case, value: object) -> str | None:
-    """Every "X owes Y so much" must be a debt in the ledger or a share of a new expense."""
-    sources = [
-        {(debtor, creditor): cents for debtor, creditor, cents in Ledger.from_dict(state).debts()}
-        for state in (trace.before, trace.after)
-    ]
-    now = sources[-1]
-    for expense in trace.new_expenses:
-        shares = expense["shares"].items()
-        sources.append({(name, expense["paid_by"]): cents for name, cents in shares})
+    """Every "X owes Y so much" must be a debt or a share of a new or changed expense.
 
-    def is_true(debtors: list[str], creditor: str, cents: int) -> bool:
+    A reply is compared with the ledger of its own turn, because a debt that was right when Tally
+    named it may change with the next message. The first and the last ledger count for all replies.
+    """
+    old = trace.before["expenses"]
+
+    def is_true(
+        debtors: list[str], creditor: str, cents: int, sources: list[dict], now: list[dict]
+    ) -> bool:
         each = all(
             any(
                 (name, creditor) in source and abs(cents - source[name, creditor]) <= 1
                 for source in sources
             )
-            or (cents == 0 and (name, creditor) not in now)
+            or (cents == 0 and any((name, creditor) not in debts for debts in now))
             for name in debtors
         )
         together = any(
@@ -197,9 +221,15 @@ def debts_are_true(trace: Trace, case: Case, value: object) -> str | None:
         )
         return each or together
 
-    for turn in trace.turns:
+    for turn, state in zip(trace.turns, ledgers_after_turns(trace), strict=True):
+        now = [_debts(state), _debts(trace.after)]
+        sources = [_debts(trace.before), *now]
+        for expense in [*state["expenses"], *trace.after["expenses"]]:
+            if expense not in old:
+                shares = expense["shares"].items()
+                sources.append({(name, expense["paid_by"]): share for name, share in shares})
         for debtors, creditor, cents in stated_debts(turn["reply"], trace.people, trace.me):
-            if not is_true(debtors, creditor, cents):
+            if not is_true(debtors, creditor, cents, sources, now):
                 verb = "owes" if len(debtors) == 1 else "owe"
                 return (
                     f"The reply says that {' and '.join(debtors)} {verb} {creditor} "

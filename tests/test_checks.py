@@ -3,7 +3,8 @@ from helpers import add, make_case, play, say
 
 from evals.cases import load_cases
 from evals.checks import grade, says, stated_debts
-from tally.ledger import Ledger
+from tally.ledger import Ledger, split_equally
+from tally.skills import Tool, expenses
 
 GROUP = ["Mia", "Sam", "Ana"]
 DINNER = {"amount": 90, "paid_by": "Mia", "split": GROUP, "about": "grocer"}
@@ -120,6 +121,60 @@ def test_debts_are_true(reply, bad):
     case = make_case()
     expected = {"debts_are_true"} if bad else set()
     assert failed(play(case, add(90, GROUP), say(reply)), case) == expected
+
+
+def test_debts_are_true_at_the_time_of_the_reply():
+    """The total after the first message is right, although the second message adds to it."""
+    case = make_case(turns=["first", "second"], expenses=[add(20, ["Mia", "Sam"])["args"]])
+    actions = [add(90, ["Mia", "Sam"]), add(40, ["Mia", "Sam"])]
+
+    def play_with(first, second):
+        return play(case, actions[0], say(first), actions[1], say(second))
+
+    assert failed(play_with("Sam owes you 55.", "Sam owes you 75."), case) == set()
+    assert failed(play_with("Sam owes you 54.", "Sam owes you 75."), case) == {"debts_are_true"}
+    assert failed(play_with("Fine.", "Sam owes you 55."), case) == {"debts_are_true"}
+
+
+@pytest.fixture
+def halve(monkeypatch):
+    """A tool that changes an expense which is in the ledger already."""
+
+    def run(ledger, args):
+        expense = ledger.expenses[args["index"]]
+        expense.cents //= 2
+        expense.shares = split_equally(expense.cents, list(expense.shares))
+        return {}
+
+    tool = Tool("halve", "Halve an expense.", {"type": "object", "properties": {}}, run)
+    monkeypatch.setattr(expenses, "TOOLS", [*expenses.TOOLS, tool])
+    return lambda index: {"tool": "halve", "args": {"index": index}}
+
+
+def test_the_share_of_a_changed_expense_is_true(halve):
+    old = [add(90, ["Mia", "Sam"])["args"], add(20, ["Mia", "Sam"])["args"]]
+    case = make_case(expenses=old)
+    assert failed(play(case, halve(0), say("Sam owes you 22.50 for it.")), case) == set()
+    # 10 is the share of the expense that was not changed, and Sam owes 32.50 in total
+    wrong = play(case, halve(0), say("Sam owes you 10."))
+    assert failed(wrong, case) == {"debts_are_true"}
+
+
+def test_a_debt_may_be_corrected_in_the_next_message(halve):
+    case = make_case(turns=["first", "second"])
+    first = [add(90, ["Mia", "Sam"]), say("Sam owes you 45.")]
+    right = play(case, *first, halve(0), say("Sam owes you 22.50."))
+    stale = play(case, *first, halve(0), say("Sam owes you 45."))
+    assert failed(right, case) == set()
+    assert failed(stale, case) == {"debts_are_true"}
+
+
+def test_debts_without_the_tools_of_that_time(halve, monkeypatch):
+    """An old trace can use a tool that is gone. Then the first and the last ledger count."""
+    case = make_case(turns=["first", "second"])
+    trace = play(case, add(90, ["Mia", "Sam"]), say("Hi."), halve(0), say("Sam owes you 22.50."))
+    monkeypatch.setattr(expenses, "TOOLS", expenses.TOOLS[:1])
+    assert failed(trace, case) == set()
 
 
 @pytest.mark.parametrize(
