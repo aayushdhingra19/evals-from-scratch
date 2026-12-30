@@ -51,5 +51,24 @@ def perfect_settlement(case):
     elif args:
         outputs = [dict(tool="record_payment", args=args), say("Payment saved.")]
     else:
-        outputs = [say("Can you clarify?")]
+        outputs = [
+            say("Who is in the group?" if case.scenario == "unknown person" else "How much?")
+        ]
     return outputs
+
+
+def test_natural_settlement_replies():
+    cases = {c.id: c for c in load_cases(["settle"])}
+    for number, reply in [
+        (15, "There is nobody called Joe in this group."),
+        (18, "Please tell me how much Sam paid you."),
+        (22, "Sam needs to pay you 20"),
+        (22, "**Sam** should pay you back 20"),
+        (24, "You and Sam should each pay Ana 20"),
+        (25, "Here is who should pay whom: 1. Sam pays Mia 10.75 2. Ana pays Mia 9.25"),
+    ]:
+        case = cases[f"settle-{number}"]
+        trace = play(case, *perfect_settlement(case)[:-1], say(reply))
+        assert all(r.passed for r in grade(trace, case)), reply
+    case = cases["settle-15"]
+    assert not all(r.passed for r in grade(play(case, say("Hi?")), case))
