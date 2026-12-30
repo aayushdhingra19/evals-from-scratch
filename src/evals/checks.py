@@ -300,3 +300,21 @@ def asks_about(trace: Trace, case: Case, value: object) -> str | None:
     if not any(says(trace.reply, word) for word in value):
         return f"The reply does not ask about {' or '.join(value)}."
     return None
+
+
+@check
+def payer_asked_or_named(trace: Trace, case: Case, value: object) -> str | None:
+    """Nobody said who paid. Tally asks, or it assumes the user and names them as the payer.
+
+    {"expense": {"amount": 60, "paid_by": "Mia", "split": [...]}, "asks_about": ["who paid", ...]}
+    """
+    if not trace.new_expenses:
+        return asks_about(trace, case, value["asks_about"])
+    wanted = value["expense"]
+    if problem := records(trace, case, [wanted]):
+        return problem
+    payer = f"(?:{re.escape(wanted['paid_by'])}|you)"
+    named = rf"\b{payer}(?:'ve| have| has)? (?:paid|covered|bought)\b|\bpaid (?:for )?by {payer}\b"
+    if any(re.search(named, turn["reply"], re.IGNORECASE) for turn in trace.turns):
+        return None
+    return f"{wanted['paid_by']} was assumed to have paid, but the reply does not say so."

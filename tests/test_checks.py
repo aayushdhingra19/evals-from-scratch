@@ -167,6 +167,17 @@ def test_asking_for_the_payer_in_many_ways(name):
         assert failed(play(case, say(reply)), case) == set(), reply
 
 
+def test_an_assumed_payer_has_to_be_named():
+    case = next(case for case in load_cases(["expenses"]) if case.id == "exp-033")
+    group = ["Mia", "Sam", "Ana"]
+    for reply in ("Recorded. Mia paid, each owes 20.", "Saved, paid by you.", "You've paid 60."):
+        assert failed(play(case, add(60, group), say(reply)), case) == set(), reply
+    for reply in ("Recorded, each owes 20.", "Done. Sam owes 20."):
+        assert failed(play(case, add(60, group), say(reply)), case) == {"payer_asked_or_named"}
+    wrong = play(case, add(60, group, "Sam"), say("Sam paid."))
+    assert failed(wrong, case) == {"payer_asked_or_named"}
+
+
 @pytest.mark.parametrize(
     ("name", "right", "wrong"),
     [
@@ -196,6 +207,7 @@ def perfect_answer(case):
         outputs.append(add(wanted["amount"], split, wanted["paid_by"], about))
     words = [w[0] if isinstance(w, list) else w for w in case.expect.get("mentions", [])]
     words += case.expect.get("asks_about", [])[:1]
+    words += case.expect.get("payer_asked_or_named", {}).get("asks_about", [])[:1]
     return [*outputs, say(f"Please look: {'; '.join(words)}.")]
 
 
@@ -210,7 +222,9 @@ def test_a_perfect_answer_passes(case):
 
 @pytest.mark.parametrize("case", load_cases(), ids=lambda case: case.id)
 def test_doing_nothing_fails(case):
-    if case.expect.get("records") or case.expect.get("mentions") or case.expect.get("asks_about"):
+    if any(
+        case.expect.get(n) for n in ("records", "mentions", "asks_about", "payer_asked_or_named")
+    ):
         trace = play(case, *[say("Hmm.")] * len(case.turns))
         assert failed(trace, case)
 
