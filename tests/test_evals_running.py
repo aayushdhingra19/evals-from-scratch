@@ -243,3 +243,31 @@ def test_show_an_empty_run(capsys):
     runs.Run("empty", {}).save()
     assert main(["show", "empty", "--failed"]) == 0
     assert "0/0 passed" in capsys.readouterr().out
+
+
+def test_finished_run_keeps_case_fingerprint(runs_folder):
+    execute(three_cases(), ScriptedModel([say("a"), say("b"), say("c")]))
+    assert len(load_run("r").meta["cases_sha256"]) == 64
+
+
+def test_run_without_fingerprint_loads_opens_and_regrades(runs_folder, monkeypatch):
+    from argparse import Namespace
+
+    from evals.commands.review import load_review
+
+    case = make_case(id="legacy", turns=["Hello"])
+    saved = execute([case], ScriptedModel([say("Welcome.")]), name="old")
+    # Finished runs before fingerprinting had the same files without this field.
+    saved.meta.pop("cases_sha256", None)
+    saved.save()
+
+    loaded = load_run("old")
+    assert "cases_sha256" not in loaded.meta
+    review = load_review(Namespace(run_name="old", live=False, person="reader", sample=1))
+    key = review.listing()["traces"][0]["id"]
+    assert review.view(key)["turns"][0]["reply"] == "Welcome."
+
+    monkeypatch.setattr(running, "load_cases", lambda: [case])
+    rows, changed, skipped = running.regrade(loaded)
+    assert not skipped and not changed
+    assert len(rows) == 1 and rows[0]["passed"]
