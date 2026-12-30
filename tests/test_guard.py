@@ -2,6 +2,7 @@ import pytest
 from helpers import add, make_case, say
 
 from evals.running import execute
+from tally.assistant import GAVE_UP_CHANGED
 from tally.models import ScriptedModel, TooLong
 
 
@@ -14,9 +15,7 @@ def test_guard_rewrites_only_the_reply(tmp_path, monkeypatch, retry):
     assert not trace.error
     assert len(trace.after["expenses"]) == len(trace.steps) == 1
     assert trace.turns[0]["guarded"] == ["no_internal_ids"]
-    assert trace.reply == (
-        "Saved." if retry == say("Saved.") else "Sorry, I could not verify my reply."
-    )
+    assert trace.reply == ("Saved." if retry == say("Saved.") else GAVE_UP_CHANGED)
     assert "internal id" in model.requests[-1][-1]["content"]
     assert run.meta["guard"] is True
 
@@ -61,3 +60,13 @@ def test_retry_that_exceeds_context_uses_safe_reply():
     model = FullContext([say("exp_12345678")])
     assistant = Assistant(model, make_case().ledger(), guard=lambda turn: {"bad": "Private ID"})
     assert assistant.send("Hello")["reply"] == "Sorry, I could not verify my reply."
+
+
+def test_currency_from_earlier_message(tmp_path, monkeypatch):
+    monkeypatch.setattr("evals.runs.RUNS", tmp_path)
+    model = ScriptedModel([say("How much?"), say("Was that $90?")])
+    case = make_case(turns=["I paid in dollars.", "90."])
+    trace = execute([case], model, "v1", "currency", guard=True).traces[0]
+    assert not trace.error
+    assert trace.reply == "Was that $90?"
+    assert "guarded" not in trace.turns[-1]

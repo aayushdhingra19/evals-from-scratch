@@ -99,7 +99,16 @@ def _labelled_by(name: str) -> list[str]:
 
 def _guard(trace, case, turn, before, after):
     current = snapshot(trace, turns=[turn], before=before, after=after)
-    return {name: message for name in ALWAYS if (message := CHECKS[name](current, case, None))}
+    failures = {}
+    for name in ALWAYS:
+        subject = current
+        if name == "no_invented_currency":
+            subject = snapshot(
+                current, turns=[{**turn, "user": " ".join(t["user"] for t in trace.turns)}]
+            )
+        if message := CHECKS[name](subject, case, None):
+            failures[name] = message
+    return failures
 
 
 def execute(

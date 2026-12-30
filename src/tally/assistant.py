@@ -89,8 +89,9 @@ class Assistant:
         self.messages.append({"role": "user", "content": text})
         started = time.perf_counter()
         try:
+            before = self.ledger.to_dict() if self.guard else None
             turn["reply"] = self._answer(turn["steps"])
-            self._review(turn)
+            self._review(turn, before)
         finally:
             turn["seconds"] = round(time.perf_counter() - started, 2)
         return turn
@@ -112,7 +113,7 @@ class Assistant:
         self.messages.append({"role": "assistant", "content": json.dumps({"reply": reply})})
         return reply
 
-    def _review(self, turn: dict) -> None:
+    def _review(self, turn: dict, before: dict | None) -> None:
         if self.guard and (failures := self.guard(turn)):
             turn["guarded"] = list(failures)
             feedback = "Rewrite only your reply. Do not call tools. " + " ".join(failures.values())
@@ -125,7 +126,11 @@ class Assistant:
             # Even a model that ignores the reply schema cannot dispatch another tool.
             turn["reply"] = self._parse(output).get("reply", "")
             if not turn["reply"] or self.guard(turn):
-                turn["reply"] = "Sorry, I could not verify my reply."
+                turn["reply"] = (
+                    GAVE_UP_CHANGED
+                    if before != self.ledger.to_dict()
+                    else "Sorry, I could not verify my reply."
+                )
             self.messages[-1]["content"] = json.dumps({"reply": turn["reply"]})
 
     def _parse(self, output: str) -> dict:
