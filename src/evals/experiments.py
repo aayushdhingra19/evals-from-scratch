@@ -27,7 +27,11 @@ def outcomes(rows: list[dict], experiment: str) -> dict[str, list[bool]]:
             continue
         seen.add(user)
         first = row["turns"][0]
-        ok = bool(first["reply"].strip()) and first["reply"] not in (GAVE_UP, GAVE_UP_CHANGED)
+        ok = bool(first["reply"].strip()) and first["reply"].strip() not in (
+            GAVE_UP,
+            GAVE_UP_CHANGED,
+            "Sorry, I could not verify my reply.",
+        )
         groups[group].append(ok and not any("error" in step for step in first["steps"]))
     return groups
 

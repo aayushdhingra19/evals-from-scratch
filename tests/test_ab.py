@@ -47,7 +47,11 @@ def test_crash_and_both_fallbacks_count_as_unsuccessful():
     from tally.experiments import PROMPTS
 
     rows = []
-    for user, reply in zip(("u1", "u2", "u3"), ("", GAVE_UP, GAVE_UP_CHANGED), strict=True):
+    for user, reply in zip(
+        ("u1", "u2", "u3", "u4"),
+        ("", GAVE_UP, GAVE_UP_CHANGED, "Sorry, I could not verify my reply."),
+        strict=True,
+    ):
         group = assign(user, "demo")
         rows.append(
             dict(
@@ -59,4 +63,4 @@ def test_crash_and_both_fallbacks_count_as_unsuccessful():
             )
         )
     groups = outcomes(rows, "demo")
-    assert groups["A"] + groups["B"] == [False] * 3
+    assert groups["A"] + groups["B"] == [False] * 4
