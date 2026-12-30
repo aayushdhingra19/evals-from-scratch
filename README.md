@@ -49,7 +49,8 @@ uv run evals agree first --person mia --with sam              # and do two peopl
 ```
 
 If two people label the same run, both should add `--sample 100` to `evals review`. They then get the
-same 100 conversations, and the page doesn't show either of them what the checks said.
+same 100 conversations, and the page doesn't show either of them what the checks said. The rules we
+label by are in [docs/RUBRIC.md](docs/RUBRIC.md).
 
 ## How it works
 
