@@ -7,6 +7,7 @@ from pathlib import Path
 from evals.cases import read_jsonl, write_jsonl
 from evals.judge import split_of
 from evals.labels import labellers, load_labels
+from evals.running import _settings
 from evals.runs import load_run, run_names
 from tally.assistant import MAX_STEPS, Assistant
 from tally.ledger import Ledger
@@ -75,17 +76,32 @@ def _replay(trace, replacement):
     return {"messages": assistant.messages}
 
 
+def _compatible(meta):
+    prompt = meta.get("prompt")
+    if not isinstance(prompt, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", prompt):
+        return False
+    try:
+        current = _settings([], ScriptedModel([]), prompt)
+    except FileNotFoundError:
+        return False
+    return all(meta.get(key) == current[key] for key in ("tools_sha256", "prompt_sha256"))
+
+
 def run(args):
     if args.out.exists():
         raise ValueError("Choose a new output file.")
     edits = _edits(args.corrections)
-    reviews = [load_labels(name) for name in labellers()]
+    reviews = [load_labels(name) for name in labellers() if not name.endswith("-questions")]
     saved = [load_run(name) for name in run_names()]
     excluded = {_text(t) for r in saved for t in r.traces if split_of(t.case_id) == "test"}
     rows = []
     for run in saved:
+        if not _compatible(run.meta):
+            continue
         results = {row["trace_id"]: row for row in run.results}
         for trace in run.traces:
+            if trace.prompt != run.meta["prompt"]:
+                continue
             if trace.error or not trace.turns or split_of(trace.case_id) != "dev":
                 continue
             decisions = [r[trace.id]["passed"] for r in reviews if trace.id in r]

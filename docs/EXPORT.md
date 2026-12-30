@@ -17,3 +17,6 @@ ledgers that cannot be reproduced are skipped.
 Only development cases are eligible. Normalized user text with at least 90% sequence
 similarity to a held-out conversation or earlier export row is excluded. This heuristic
 can miss paraphrases. Check the output for sensitive details before training.
+
+Runs with missing or mismatched tool and prompt fingerprints are skipped.
+Question-only reviewers whose names end in `-questions` do not vote on task success.

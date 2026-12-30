@@ -42,12 +42,16 @@ def test_export_filters_and_replays(tmp_path, monkeypatch):
         dict(trace_id=t.id, passed=i != 3, checks=[dict(passed=i != 3)])
         for i, t in enumerate(traces)
     ]
-    runs.Run("test", {}, traces, rows).save()
-    monkeypatch.setattr(export, "labellers", lambda: ["fixture"])
+    runs.Run("test", export._settings([], ScriptedModel([]), traces[0].prompt), traces, rows).save()
+    monkeypatch.setattr(export, "labellers", lambda: ["fixture", "fixture-questions"])
     monkeypatch.setattr(
         export,
         "load_labels",
-        lambda _: {t.id: dict(passed=i != 2) for i, t in enumerate(traces) if i != 4},
+        lambda name: (
+            {traces[0].id: dict(passed=False)}
+            if name == "fixture-questions"
+            else {t.id: dict(passed=i != 2) for i, t in enumerate(traces) if i != 4}
+        ),
     )
     edits = tmp_path / "edits.jsonl"
     edits.write_text(json.dumps(dict(trace_id=traces[2].id, reply="Saved the ferry fare.")) + "\n")
@@ -65,3 +69,11 @@ def test_export_filters_and_replays(tmp_path, monkeypatch):
         ledger = Ledger.from_dict(traces[0].before)
         Assistant(model, ledger).send(messages[1]["content"])
         assert ledger.to_dict() == traces[0].after
+
+
+def test_require_matching_run_settings():
+    meta = export._settings([], ScriptedModel([]), "v1")
+    assert export._compatible(meta)
+    assert not export._compatible({})
+    for key in ("prompt_sha256", "tools_sha256", "prompt"):
+        assert not export._compatible({**meta, key: "missing-version"})
