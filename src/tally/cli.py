@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from tally.assistant import DEFAULT_PROMPT, Assistant
+from tally.experiments import PROMPTS, assign
 from tally.ledger import Ledger, LedgerError
 from tally.models import HOME, MODELS, LocalModel, TooLong, download
 
@@ -66,9 +67,20 @@ def _chat(args: argparse.Namespace) -> int:
     path = Path(args.ledger)
     ledger = _load_ledger(path, args.me, args.people)
     before = ledger.to_dict()
+    experiment = {}
+    prompt = args.prompt
+    if args.experiment is not None:
+        user = args.user if args.user is not None else ledger.me
+        if not user.strip() or not args.experiment.strip():
+            raise LedgerError("Give a non-empty user and experiment.")
+        variant = assign(user, args.experiment)
+        prompt = PROMPTS[variant]
+        experiment = {"user": user, "experiment": args.experiment, "variant": variant}
+    elif args.user is not None:
+        raise LedgerError("--user needs --experiment.")
     model = LocalModel(MODELS[args.model])
     model.load()
-    assistant = Assistant(model, ledger, args.prompt)
+    assistant = Assistant(model, ledger, prompt)
     started = datetime.now(UTC)
     error = None
     print(f"You are {ledger.me}. The group: {', '.join(ledger.people)}. Empty line to stop.")
@@ -85,12 +97,17 @@ def _chat(args: argparse.Namespace) -> int:
         raise
     finally:
         if assistant.turns:
-            _log(assistant, args.prompt, started, before, error)
+            _log(assistant, prompt, started, before, error, experiment)
     return 0
 
 
 def _log(
-    assistant: Assistant, prompt: str, started: datetime, before: dict, error: str | None
+    assistant: Assistant,
+    prompt: str,
+    started: datetime,
+    before: dict,
+    error: str | None,
+    experiment: dict,
 ) -> None:
     """Add the conversation to traces.jsonl, in the same form as evals.traces.Trace."""
     name = f"{started:%Y%m%d-%H%M%S}"
@@ -103,6 +120,7 @@ def _log(
         "source": "real",
         "model": assistant.model.name,
         "prompt": prompt,
+        **experiment,
         "created": started.isoformat(timespec="seconds"),
         "before": before,
         "turns": assistant.turns,
@@ -126,7 +144,10 @@ def build_parser() -> argparse.ArgumentParser:
     chat.add_argument("--me", help="your name, for a new ledger")
     chat.add_argument("--people", help="everyone in the group, separated by commas")
     chat.add_argument("--model", default=DEFAULT_MODEL, choices=list(MODELS))
-    chat.add_argument("--prompt", default=DEFAULT_PROMPT, help="version of the system prompt")
+    chat.add_argument("--user", help="stable experiment user ID (default: ledger name)")
+    choice = chat.add_mutually_exclusive_group()
+    choice.add_argument("--experiment", help="experiment name (A uses v1, B uses v2)")
+    choice.add_argument("--prompt", default=DEFAULT_PROMPT, help="version of the system prompt")
     chat.add_argument("--trace", action="store_true", help="show the tool calls")
     chat.set_defaults(run=_chat)
     return parser
