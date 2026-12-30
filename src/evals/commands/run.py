@@ -28,6 +28,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--prompt", default=DEFAULT_PROMPT, help="version of the system prompt")
     parser.add_argument("--model", default=DEFAULT_MODEL, choices=list(MODELS))
     parser.add_argument("--limit", type=_positive, help="only the first N cases")
+    parser.add_argument("--guard", action="store_true", help="check replies and retry once")
     parser.add_argument("--replace", action="store_true", help="overwrite a finished run")
 
 
@@ -42,7 +43,7 @@ def _select(cases: list[Case], ids: list[str] | None, limit: int | None) -> list
 def run(args: argparse.Namespace) -> int:
     cases = _select(load_cases(args.skill), args.case, args.limit)
     model = LocalModel(MODELS[args.model])
-    finished = execute(cases, model, args.prompt, args.name, replace=args.replace)
+    finished = execute(cases, model, args.prompt, args.name, replace=args.replace, guard=args.guard)
     print(pass_table(finished.results, "skill"))
     print(f"\n{total_line(finished.results)} in {finished.meta['seconds']:.0f}s of model time")
     print(f"Saved in {finished.folder}. To see the failures: evals show {args.name} --failed")

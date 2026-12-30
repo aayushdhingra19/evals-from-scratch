@@ -9,11 +9,12 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from dataclasses import replace as snapshot
 from datetime import UTC, datetime
 from pathlib import Path
 
 from evals.cases import Case, load_cases, write_jsonl
-from evals.checks import CHECKS, grade
+from evals.checks import ALWAYS, CHECKS, grade
 from evals.comparing import same_ledger, same_texts
 from evals.labels import labellers, load_labels
 from evals.runs import Run, result_row
@@ -66,7 +67,7 @@ def _start(path: Path, settings: dict) -> tuple[str, list[Trace]]:
     rows = _read_partial(path)
     if rows:
         old = rows[0]["settings"]
-        different = [key for key, value in settings.items() if old.get(key) != value]
+        different = [key for key, value in settings.items() if old.get(key, False) != value]
         if different:
             names = sorted({key.removesuffix("_sha256").replace("case_ids", "cases")
                             for key in different})  # fmt: skip
@@ -96,8 +97,28 @@ def _labelled_by(name: str) -> list[str]:
     return [p for p in labellers() if any(i.startswith(f"{name}/") for i in load_labels(p))]
 
 
+def _guard(trace, case, turn, before, after):
+    current = snapshot(trace, turns=[turn], before=before, after=after)
+    failures = {}
+    for name in ALWAYS:
+        subject = current
+        if name == "no_invented_currency":
+            subject = snapshot(
+                current, turns=[{**turn, "user": " ".join(t["user"] for t in trace.turns)}]
+            )
+        if message := CHECKS[name](subject, case, None):
+            failures[name] = message
+    return failures
+
+
 def execute(
-    cases: list[Case], model: Model, prompt: str, name: str, *, replace: bool = False
+    cases: list[Case],
+    model: Model,
+    prompt: str,
+    name: str,
+    *,
+    replace: bool = False,
+    guard: bool = False,
 ) -> Run:
     """Play every case and save the run. Progress goes to stderr."""
     run = Run(name, {})
@@ -117,7 +138,9 @@ def execute(
     Assistant(model, cases[0].ledger(), prompt)  # a prompt that cannot be used
 
     partial = run.folder / "partial.jsonl"
-    started, traces = _start(partial, _settings(cases, model, prompt))
+    settings = _settings(cases, model, prompt)
+    settings["guard"] = guard
+    started, traces = _start(partial, settings)
     done = {trace.case_id: trace for trace in traces}
     if done:
         print(f"continuing {name}: {len(done)} of {len(cases)} cases are done", file=sys.stderr)
@@ -127,7 +150,7 @@ def execute(
         for number, case in enumerate(cases, 1):
             if case.id in done:
                 continue
-            trace = record(case, model, prompt, name)
+            trace = record(case, model, prompt, name, guard=_guard if guard else None)
             with partial.open("a", encoding="utf-8", newline="\n") as handle:
                 handle.write(json.dumps(trace.to_dict(), ensure_ascii=False) + "\n")
             done[case.id] = trace
@@ -142,8 +165,8 @@ def execute(
 
     run.traces = [done[case.id] for case in cases]
     run.results = [result_row(done[c.id], grade(done[c.id], c)) for c in cases]
-    settings = _settings(cases, model, prompt)
     run.meta = {
+        "guard": guard,
         "name": name,
         "model": model.name,
         "prompt": prompt,

@@ -54,19 +54,11 @@ class Trace:
         return self.before["me"]
 
 
-def record(case: Case, model: Model, prompt: str, run: str) -> Trace:
+def record(case: Case, model: Model, prompt: str, run: str, *, guard=None) -> Trace:
     """Play one case against the assistant."""
     ledger: Ledger = case.ledger()
     before = ledger.to_dict()
-    turns, error = [], None
-    try:
-        assistant = Assistant(model, ledger, prompt)
-        turns = assistant.turns
-        for text in case.turns:
-            assistant.send(text)
-    except Exception as problem:  # a crash of the product is a result, not the end of the run
-        error = f"{type(problem).__name__}: {problem}"
-    return Trace(
+    trace = Trace(
         id=f"{run}/{case.id}",
         case_id=case.id,
         skill=case.skill,
@@ -77,7 +69,20 @@ def record(case: Case, model: Model, prompt: str, run: str) -> Trace:
         prompt=prompt,
         created=datetime.now(UTC).isoformat(timespec="seconds"),
         before=before,
-        turns=turns,
-        after=ledger.to_dict(),
-        error=error,
+        turns=[],
+        after=before,
     )
+
+    def review(turn):
+        return guard(trace, case, turn, before_turn, ledger.to_dict())
+
+    try:
+        assistant = Assistant(model, ledger, prompt, guard=review if guard else None)
+        trace.turns = assistant.turns
+        for text in case.turns:
+            before_turn = ledger.to_dict() if guard else None
+            assistant.send(text)
+    except Exception as problem:
+        trace.error = f"{type(problem).__name__}: {problem}"
+    trace.after = ledger.to_dict()
+    return trace
