@@ -1,0 +1,15 @@
+{
+  "name": "prompt-v2",
+  "model": "gemma-4-e2b",
+  "prompt": "v2",
+  "prompt_sha256": "389028d800e2eda5af633557def0a5ade507618bdcf164537290a33ac3ffe28c",
+  "tools_sha256": "50db05e8d235d496509fc4d5d271b2ed8b179b75cf6e3b13df7bdfa701149a2e",
+  "tools": [
+    "get_balances",
+    "add_expense"
+  ],
+  "cases": 124,
+  "started": "2026-12-30T13:23:02+00:00",
+  "finished": "2026-12-30T13:55:00+00:00",
+  "seconds": 1914.99
+}
