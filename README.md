@@ -52,6 +52,35 @@ If two people label the same run, both should add `--sample 100` to `evals revie
 same 100 conversations, and the page doesn't show either of them what the checks said. The rules we
 label by are in [docs/RUBRIC.md](docs/RUBRIC.md).
 
+## Did the second prompt help?
+
+The first prompt, [v1](src/tally/prompts/v1.md), only lists the tools and the output format. In the
+run `shared-1` Tally put a dollar sign on amounts that had no currency, made up a price when it was
+missing, and gave up when the tool refused its split. [v2](src/tally/prompts/v2.md) has rules for
+these cases and six short examples. The model, the tools and the 124 cases are the same.
+
+We wrote v2 by reading the failures in one half of the cases, and tried six drafts on that half. The
+other half was played with v2 once, after the text was final, so that is the half to look at:
+
+| Cases | v1 | v2 | fixed | broken | difference, 95% interval |
+|---|---|---|---|---|---|
+| the half v2 was written on (60) | 23 | 52 | 31 | 2 | +48 points, +35 to +62 |
+| the other half (64) | 29 | 54 | 31 | 6 | +39 points, +23 to +55 |
+| all (124) | 52 | 106 | 62 | 8 | +44 points, +32 to +54 |
+
+McNemar's test gives p < 0.001 for each row. A good part of the gain is the currency sign, though.
+If we leave out the checks that only look at wording, the other half goes from 43 to 54 of 64 (18
+fixed, 7 broken, +2 to +31 points, p = 0.04). That is still better, but much less certain.
+
+v2 also has a price. The prompt is about 1,200 tokens long where v1 had 340, so less of a conversation
+fits into the model's 4,096, and this run took about 50% more model time. In the half we worked on
+it still charged Ana for a lunch with Anna-Lena. It also got a simple pizza split wrong that v1 had
+right, and blamed the user for the numbers.
+
+The runs are in `runs/shared-1` and `runs/prompt-v2`. For the table we graded `shared-1` again with
+today's checks. Its stored results are from before the last change to a check and say 51.
+`tally chat` still starts with v1; add `--prompt v2` to try the other one.
+
 ## How it works
 
 ```
@@ -89,7 +118,7 @@ article. How we split the work, and where new things go, is in
 | The assistant | record expenses, who owes whom | settle up ([#1](https://github.com/aayushdhingra19/evals-from-scratch/issues/1)), correct and delete ([#2](https://github.com/aayushdhingra19/evals-from-scratch/issues/2)) |
 | Checks in code | run and compare, test cases ([#10](https://github.com/aayushdhingra19/evals-from-scratch/pull/10)) | checks as a guard while Tally runs ([#3](https://github.com/aayushdhingra19/evals-from-scratch/issues/3)) |
 | People and a judge | review page ([#11](https://github.com/aayushdhingra19/evals-from-scratch/pull/11)), judge ([#12](https://github.com/aayushdhingra19/evals-from-scratch/pull/12)) | failure categories ([#4](https://github.com/aayushdhingra19/evals-from-scratch/issues/4)), second judge ([#5](https://github.com/aayushdhingra19/evals-from-scratch/issues/5)) |
-| After that | second version of the prompt | history of runs ([#6](https://github.com/aayushdhingra19/evals-from-scratch/issues/6)), A/B test ([#7](https://github.com/aayushdhingra19/evals-from-scratch/issues/7)), training data ([#8](https://github.com/aayushdhingra19/evals-from-scratch/issues/8)) |
+| After that | [second version of the prompt](src/tally/prompts/v2.md) | history of runs ([#6](https://github.com/aayushdhingra19/evals-from-scratch/issues/6)), A/B test ([#7](https://github.com/aayushdhingra19/evals-from-scratch/issues/7)), training data ([#8](https://github.com/aayushdhingra19/evals-from-scratch/issues/8)) |
 | Both | label the same conversations ([#9](https://github.com/aayushdhingra19/evals-from-scratch/issues/9)) | label the same conversations |
 
 ## Development
