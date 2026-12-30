@@ -102,3 +102,24 @@ def test_unrelated_question_is_not_a_clarification():
     case = next(c for c in load_cases(["corrections"]) if c.expect["corrects"] == "which")
     trace = play(case, dict(tool="list_expenses", args={}), say("What else can I help with?"))
     assert not all(r.passed for r in grade(trace, case))
+
+
+def test_reuse_saved_id_and_preserve_capitalization():
+    case = next(c for c in load_cases(["corrections"]) if c.id == "corrections-12")
+    create, saved, _, change, reply = correction_answer(case)
+    create["args"]["description"] = "Taxi"
+    trace = play(case, create, saved, change, reply)
+    assert all(r.passed for r in grade(trace, case))
+
+
+@pytest.mark.parametrize(
+    ("kind", "reply"),
+    [
+        ("which", "Please tell me which dinner you mean."),
+        ("split", "Please specify the new split."),
+    ],
+)
+def test_request_without_question_mark(kind, reply):
+    case = next(c for c in load_cases(["corrections"]) if c.expect["corrects"] == kind)
+    trace = play(case, dict(tool="list_expenses", args={}), say(reply))
+    assert all(r.passed for r in grade(trace, case))
