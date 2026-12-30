@@ -100,8 +100,10 @@ def _case(trace_id: str) -> str:
 
 def _compare_judge(judge: str, other: str, names: list[str], split: str) -> None:
     version, model = split_name(judge)
-    if version == "questions" and other == CHECKS:
-        raise ValueError("Use --with and a reviewer of question quality for this judge.")
+    if version == "questions" and not other.endswith("-questions"):
+        raise ValueError(
+            "Use --with and a NAME-questions reviewer of question quality for this judge."
+        )
     prompt = load_judge_prompt(version)
     if not names:
         raise ValueError("name the run that the judge has judged")
