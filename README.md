@@ -83,6 +83,39 @@ The runs are in `runs/shared-1` and `runs/prompt-v2`. For the table we graded `s
 today's checks. Its stored results are from before the last change to a check and say 51.
 `tally chat` still starts with v1; add `--prompt v2` to try the other one.
 
+### With corrections and settling up
+
+Since then Tally got tools to change and delete expenses, record repayments and suggest payments,
+and there are 37 cases for them. Every prompt now lists seven tools instead of two, so we played
+both prompts again on all 161 cases, without the guard: `runs/all-tools-v1` and
+`runs/all-tools-v2`. v2 was written before these tools existed, and the half of the old cases it had
+never seen has been used once already.
+
+| Cases | v1 | v2 | fixed | broken | difference, 95% interval | McNemar |
+|---|---|---|---|---|---|---|
+| the half v2 wasn't written on (84) | 35 | 56 | 32 | 11 | +25 points, +11 to +39 | p = 0.002 |
+| the half v2 was worked on (77) | 32 | 55 | 31 | 8 | +30 points, +16 to +44 | p < 0.001 |
+| all (161) | 67 | 111 | 63 | 19 | +27 points, +17 to +37 | p < 0.001 |
+| balances (39) | 10 | 31 | 22 | 1 | +54 points, +36 to +69 | p < 0.001 |
+| expenses (85) | 39 | 69 | 38 | 8 | +35 points, +21 to +48 | p < 0.001 |
+| corrections (12) | 0 | 1 | 1 | 0 | +8 points, 0 to +25 | p = 1 |
+| settle (25) | 18 | 10 | 2 | 10 | -32 points, -56 to -8 | p = 0.04 |
+| the 37 new cases | 18 | 11 | 3 | 10 | -19 points, -38 to 0 | p = 0.09 |
+| the 37, the half v2 wasn't written on (20) | 10 | 5 | 1 | 6 | -25 points, -50 to 0 | p = 0.13 |
+
+The first row is much weaker without the checks that only look at wording: 52 against 56 of 84
+(17 fixed, 13 broken, -8 to +18 points, p = 0.58). On the new cases v2 does worse with or without
+them. One reason is its rule to call the user "you": in 8 repayment cases v2 put "you" into the tool
+call as a name, and the ledger rejected it. v1 never did. Neither prompt can really correct an
+expense, because Tally rarely looks up the expenses first and often asks the user for an id.
+
+The settle check wants a call to `suggest_payments`. In `settle-22` and `settle-24`, v2 read the
+balances and named the right transfers, and the check still fails both. The numbers above count them
+as failures. Counted as passes, v2 would have 12 of the 25 settle cases and 57 of the 84.
+
+On the 124 old cases the new tools made no clear difference: v1 went from 52 to 49 and v2 from 106
+to 100.
+
 ## How it works
 
 ```
