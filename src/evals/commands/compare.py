@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 
 from evals.comparing import Pair, bootstrap_interval, mcnemar_p, pair
-from evals.runs import Run, load_run
+from evals.runs import Run, load_run, run_settings
 from evals.tables import cut, percent, table, wrap
 
 HELP = "compare two runs case by case"
@@ -95,6 +95,8 @@ def run(args: argparse.Namespace) -> int:
     for difference in _differences_in_setup(old, new):
         print(wrap("  ", difference))
     pairs, left_out = pair(old, new)
+    for run in (old, new):
+        print(wrap("  ", f"{run.name}: {run_settings(run.meta)}"))
     print(f"\n{len(pairs)} case{'' if len(pairs) == 1 else 's'} in both runs")
     for reason, ids in left_out.items():
         print(wrap("  left out, ", f"{reason}: {', '.join(ids)}"))

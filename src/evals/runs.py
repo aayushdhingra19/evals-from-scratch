@@ -83,3 +83,9 @@ def run_names() -> list[str]:
         started = json.loads(meta.read_text(encoding="utf-8")).get("started", "")
         found.append((started, meta.parent.name))
     return [name for _, name in sorted(found)]
+
+
+def run_settings(meta: dict) -> str:
+    guard = {True: "on", False: "off"}.get(meta.get("guard"), "unknown")
+    tools = ", ".join(sorted(meta["tools"])) or "none" if "tools" in meta else "unknown"
+    return f"Guard {guard} · Tools {tools}"
