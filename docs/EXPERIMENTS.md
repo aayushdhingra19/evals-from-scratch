@@ -19,13 +19,22 @@ counts as significant if the 95% interval excludes zero.
 These are approximate planning numbers. Decide the sample size before starting and analyze
 once both groups reach it. Repeated testing inflates false positives.
 
-## Once chat integration and both prompts exist
+## Plan for a real test
 
 - Use `uv run tally chat --experiment wording --user u123` with an existing ledger.
   Keep a stable unique ID per person. The default is the ledger owner's name, which can
   collide across ledgers. The ID is stored in the local trace, so use a pseudonym.
 - The hash of the ID and experiment name selects A (v1) or B (v2). A missing version
-  stops that chat. Wait for v2 before collecting data to avoid excluding group B.
+  stops that chat. Both prompt versions are available on `main`.
 - Run `uv run evals ab wording` to read the local chat log or add `--traces PATH` for a
   combined log in recording order. Only each user's first recorded turn counts. A chat
   that never writes a trace cannot be counted. A positive difference favors B.
+
+Both full reruns are complete. Use the same model, tools and guard setting
+in both groups. Choose the five-point target before starting. Collect at least 1,565
+distinct users per group (at least 3,130 first chats). Stop when both reach the target,
+keeping everyone enrolled through that point. Count only the first recorded turn per
+user. Blank replies, either give-up message, verification fallbacks and tool errors
+are failures. Check for missing logs and report exclusions. Analyze once at the end,
+reporting both rates and the 95% interval for B minus A. If recruitment falls short,
+report the shortfall. No real user experiment has been run.

@@ -14,12 +14,11 @@ def test_chat_experiment(tmp_path, monkeypatch):
 
     from evals.cases import read_jsonl
     from evals.traces import Trace
-    from tally import assistant, cli
+    from tally import cli
     from tally.models import ScriptedModel
 
     monkeypatch.setattr(cli, "HOME", tmp_path)
     monkeypatch.setattr(cli, "LocalModel", lambda _: ScriptedModel([say("Hello")]))
-    monkeypatch.setattr(assistant, "load_prompt", lambda version: version)
     for i in range(10):
         inputs = iter(["Hi", ""])
         monkeypatch.setattr("builtins.input", lambda _, inputs=inputs: next(inputs))
