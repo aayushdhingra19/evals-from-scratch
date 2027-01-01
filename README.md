@@ -116,6 +116,50 @@ Two v2 outcomes changed from fail to pass. All other outcomes stayed the same.
 On the 124 old cases the new tools made no clear difference: v1 went from 52 to 49 and v2 from 106
 to 100.
 
+## Checking replies before sending them
+
+With `--guard`, Tally checks each reply before the user sees it. If a check fails, the model gets one
+chance to rewrite the reply. If that fails too, Tally sends a fixed sentence. We played all 161 cases
+with v1 and the guard (`runs/guard-v1-dbb1c04`) and compared them with `runs/all-tools-v1`, which has
+the same model, prompt, tools and code. Both runs are graded with the same checks.
+
+| Cases | Checks | Without guard | With guard | Fixed | Broken | Difference, 95% interval | McNemar |
+|---|---|---:|---:|---:|---:|---|---|
+| all (161) | all | 67 | 96 | 29 | 0 | +18 points, +12 to +24 | p < 0.001 |
+| all (161) | without wording | 97 | 96 | 6 | 7 | -1 point, -5 to +4 | p = 1 |
+| test half (84) | all | 35 | 54 | 19 | 0 | +23 points, +14 to +32 | p < 0.001 |
+| test half (84) | without wording | 52 | 54 | 5 | 3 | +2 points, -5 to +10 | p = 0.73 |
+
+So the score goes from 67 to 96, but from 97 to 96 without the checks that only look at wording. We
+can't say that Tally gets more tasks right with the guard.
+
+The intervals and p-values compare the two runs. They are not the effect of the guard alone, because
+the runs also differ where the guard did nothing. The 29 fixed cases ended like this:
+
+| What happened | Cases |
+|---|---:|
+| The model rewrote a reply and it passed the checks | 13 |
+| Tally said "Sorry, I could not verify my reply." | 3 |
+| Tally said that it could not finish, but a part is recorded already | 7 |
+| The guard did not step in | 6 |
+
+The last 6 can't be credited to the guard. In each of them the model had already written something
+else before the guard had anything to react to. That isn't rare: the guard stayed out of 121
+conversations, and 41 of them have different replies or tool calls in the two runs. The guard only
+acts after a check fails, and the model runs at temperature 0 with a fixed seed, so we expected them
+to be the same. The guarded run was also about twice as slow on those conversations, which suggests
+a different computer, and small differences in the arithmetic can change what the model writes. The
+run files don't record the computer, so we can't tell whether that is the reason. To measure the
+guard alone, both runs would have to come from the same computer and setup.
+
+A fallback is not a corrected answer either. It passes when nothing in it is wrong, even if the user
+got no answer. The guard stepped in 40 times: 15 rewrites passed its checks, and 25 times Tally sent
+a fallback. In 12 of those 25, something had already been saved.
+
+The model took 1,813 seconds without the guard and 4,468 with it. Most of that is the slower run. If
+we scale the first run by the ratio in the 121 conversations without the guard stepping in (2.16),
+the guard itself costs an estimated 546 seconds, or 3.4 per case.
+
 ## How it works
 
 ```
