@@ -12,7 +12,7 @@ from tally.models import Model, TooLong
 from tally.skills import Tool, all_tools
 
 Guard = Callable[[dict], dict[str, str]]
-DEFAULT_PROMPT = "v1"
+DEFAULT_PROMPT = "v3"
 MAX_STEPS = 5
 GAVE_UP = "Sorry, I could not finish that. Please try again in other words."
 GAVE_UP_CHANGED = (
