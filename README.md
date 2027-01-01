@@ -83,7 +83,7 @@ right, and blamed the user for the numbers.
 
 The runs are in `runs/shared-1` and `runs/prompt-v2`. For the table we graded `shared-1` again with
 today's checks. Its stored results are from before the last change to a check and say 51.
-`tally chat` still starts with v1; add `--prompt v2` to try the other one.
+`tally chat` still starts with v1; add `--prompt v2` or `--prompt v3` to try another one.
 
 ### With corrections and settling up
 
@@ -117,6 +117,45 @@ Two v2 outcomes changed from fail to pass. All other outcomes stayed the same.
 
 On the 124 old cases the new tools made no clear difference: v1 went from 52 to 49 and v2 from 106
 to 100.
+
+### A third prompt for the new tools
+
+[v3](src/tally/prompts/v3.md) was written with all seven tools in place. It starts with which request
+needs which tool, tells Tally to look up the expenses itself before changing one, and has new
+examples for payments, corrections and settling up. The run is `runs/all-tools-v3`, again with all
+161 cases, no guard and today's checks:
+
+| Cases | v2 | v3 | fixed | broken | difference, 95% interval | McNemar |
+|---|---|---|---|---|---|---|
+| the half v3 wasn't written on (84) | 57 | 69 | 17 | 5 | +14 points, +4 to +25 | p = 0.02 |
+| the half v3 was written on (77) | 56 | 68 | 17 | 5 | +16 points, +4 to +27 | p = 0.02 |
+| all (161) | 113 | 137 | 34 | 10 | +15 points, +7 to +23 | p < 0.001 |
+| balances (39) | 31 | 36 | 5 | 0 | +13 points, +3 to +23 | p = 0.06 |
+| expenses (85) | 69 | 71 | 11 | 9 | +2 points, -8 to +13 | p = 0.82 |
+| corrections (12) | 1 | 8 | 7 | 0 | +58 points, +33 to +83 | p = 0.02 |
+| settle (25) | 12 | 22 | 11 | 1 | +40 points, +16 to +60 | p = 0.006 |
+| the 37 new cases, the half v3 wasn't written on (20) | 6 | 16 | 10 | 0 | +50 points, +30 to +70 | p = 0.002 |
+| the 124 old cases, the half v3 wasn't written on (64) | 51 | 53 | 7 | 5 | +3 points, -8 to +14 | p = 0.77 |
+
+So the gain is in corrections and settling up. On the old cases of the unseen half we can't tell v2
+and v3 apart. Leaving out the checks on wording changes the first row very little (57 against 70).
+v1 has 35 in the first row and 67 overall.
+
+We tried about 60 drafts on one half of the cases and played the final text once on the other half.
+That half had already been used to measure v2, so it isn't fresh any more. The next prompt should be
+measured on new cases.
+
+v3 makes one kind of mistake more often than v2. When v2 fails, the ledger usually stays as it was.
+v3 acts more, and 13 of its 24 failures changed the ledger, against 7 of 48 with v2. In 5 of 15
+cases with somebody outside the group it recorded something anyway (v2: 1). In `corrections-08` the
+user asks to delete a taxi that was never recorded, and Tally deletes the dinner. The reply does
+name the dinner, but it should have said that there is no taxi.
+
+The prompt is also longer, about 2,700 tokens with the tools for a group of three, where v2 has 1,500
+and v1 has 700. The model's context is 4,096 tokens and 400 of them are kept for the answer, so about
+1,000 are left for the conversation. The run took 24% more model time than the one with v2. Before
+comparing them we replayed 20 conversations of `all-tools-v2` on the computer that played v3, and all
+20 came out the same.
 
 ## Checking replies before sending them
 
@@ -199,7 +238,7 @@ article. How we split the work, and where new things go, is in
 | The assistant | record expenses, who owes whom | settle up ([#1](https://github.com/aayushdhingra19/evals-from-scratch/issues/1)), correct and delete ([#2](https://github.com/aayushdhingra19/evals-from-scratch/issues/2)) |
 | Checks in code | run and compare, test cases ([#10](https://github.com/aayushdhingra19/evals-from-scratch/pull/10)) | checks as a guard while Tally runs ([#3](https://github.com/aayushdhingra19/evals-from-scratch/issues/3)) |
 | People and a judge | review page ([#11](https://github.com/aayushdhingra19/evals-from-scratch/pull/11)), judge ([#12](https://github.com/aayushdhingra19/evals-from-scratch/pull/12)) | failure categories ([#4](https://github.com/aayushdhingra19/evals-from-scratch/issues/4)), second judge ([#5](https://github.com/aayushdhingra19/evals-from-scratch/issues/5)) |
-| After that | [second version of the prompt](src/tally/prompts/v2.md) | history of runs ([#6](https://github.com/aayushdhingra19/evals-from-scratch/issues/6)), A/B test ([#7](https://github.com/aayushdhingra19/evals-from-scratch/issues/7)), training data ([#8](https://github.com/aayushdhingra19/evals-from-scratch/issues/8)) |
+| After that | [second](src/tally/prompts/v2.md) and [third](src/tally/prompts/v3.md) version of the prompt | history of runs ([#6](https://github.com/aayushdhingra19/evals-from-scratch/issues/6)), A/B test ([#7](https://github.com/aayushdhingra19/evals-from-scratch/issues/7)), training data ([#8](https://github.com/aayushdhingra19/evals-from-scratch/issues/8)) |
 | Both | label the same conversations ([#9](https://github.com/aayushdhingra19/evals-from-scratch/issues/9)) | label the same conversations |
 
 ## Development
