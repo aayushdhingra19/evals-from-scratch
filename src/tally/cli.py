@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -44,6 +45,10 @@ def _save(path: Path, text: str) -> None:
     partial.replace(path)
 
 
+def _public(text: str) -> str:
+    return re.sub(r"\b[a-z]{2,5}_[0-9a-f]{8}\b", "that entry", text, flags=re.I)
+
+
 def _talk(assistant: Assistant, path: Path, trace: bool) -> None:
     """Answer messages until an empty line. The ledger is saved whatever happens."""
     while True:
@@ -59,8 +64,8 @@ def _talk(assistant: Assistant, path: Path, trace: bool) -> None:
         finally:
             _save(path, json.dumps(assistant.ledger.to_dict(), indent=2, ensure_ascii=False) + "\n")
         for step in turn["steps"] if trace else []:
-            print("  ", json.dumps(step, ensure_ascii=False))
-        print(turn["reply"])
+            print("  ", _public(json.dumps(step, ensure_ascii=False)))
+        print(_public(turn["reply"]))
 
 
 def _chat(args: argparse.Namespace) -> int:
@@ -123,7 +128,7 @@ def _log(
         **experiment,
         "created": started.isoformat(timespec="seconds"),
         "before": before,
-        "turns": assistant.turns,
+        "turns": [dict(t, reply=_public(t["reply"])) for t in assistant.turns],
         "after": assistant.ledger.to_dict(),
         "error": error,
     }
