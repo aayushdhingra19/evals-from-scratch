@@ -1,0 +1,8 @@
+{
+  "invented-amount": "The user gave no amount, and Tally made one up instead of asking.",
+  "wrong-split": "The shares Tally sends to the ledger don't match what the user said: wrong numbers, wrong people, or a sum that isn't the total.",
+  "unknown-person": "The user named someone who isn't in the group, and Tally ignored them or charged somebody else without saying so.",
+  "misread-result": "The ledger's data is right, but the reply states it wrongly or answers a different question.",
+  "refused-format": "The split is right, but Tally sends it in a form the ledger refuses, such as a share of 0 or a third of a cent.",
+  "other": "Anything else."
+}
