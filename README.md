@@ -83,7 +83,8 @@ right, and blamed the user for the numbers.
 
 The runs are in `runs/shared-1` and `runs/prompt-v2`. For the table we graded `shared-1` again with
 today's checks. Its stored results are from before the last change to a check and say 51.
-`tally chat` still starts with v1; add `--prompt v2` or `--prompt v3` to try another one.
+`tally chat` and `evals run` use v3 now, which is described below. Add `--prompt v1` or
+`--prompt v2` for an older one.
 
 ### With corrections and settling up
 
