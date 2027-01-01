@@ -49,6 +49,8 @@ uv run evals agree first --person mia --with sam              # and do two peopl
 ```
 
 How well our judge does on 100 conversations we labelled is in [docs/JUDGE.md](docs/JUDGE.md).
+We also sorted the 44 bad ones by what went wrong first. The counts and an example of each mistake
+are in [docs/ERRORS.md](docs/ERRORS.md).
 
 If two people label the same run, both should add `--sample 100` to `evals review`. They then get the
 same 100 conversations, and the page doesn't show either of them what the checks said. The rules we
