@@ -98,6 +98,24 @@ def test_lookup_after_deleting_does_not_count():
     assert not all(r.passed for r in grade(trace, case))
 
 
+def test_chat_keeps_ids_out_of_replies(tmp_path, monkeypatch, capsys):
+    import json
+
+    from tally import cli
+    from tally.models import ScriptedModel
+
+    monkeypatch.setattr(cli, "HOME", tmp_path)
+    model = ScriptedModel([say("Deleted exp_0b5b105f."), say("Yes.")])
+    monkeypatch.setattr(cli, "LocalModel", lambda _: model)
+    messages = iter(["Delete the taxi", "Done?", ""])
+    monkeypatch.setattr("builtins.input", lambda _: next(messages))
+    assert cli.main(["chat", "--me", "Mia", "--people", "Mia,Sam"]) == 0
+    assert "exp_0b5b105f" in model.requests[1][-2]["content"]
+    assert "exp_0b5b105f" not in capsys.readouterr().out
+    trace = json.loads((tmp_path / "traces.jsonl").read_text())
+    assert "exp_0b5b105f" not in trace["turns"][0]["reply"]
+
+
 def test_unrelated_question_is_not_a_clarification():
     case = next(c for c in load_cases(["corrections"]) if c.expect["corrects"] == "which")
     trace = play(case, dict(tool="list_expenses", args={}), say("What else can I help with?"))
