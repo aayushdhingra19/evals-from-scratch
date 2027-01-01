@@ -9,3 +9,4 @@ dist/
 # Files that are still being written
 *.part
 runs/*/partial.jsonl
+/labels/errors/
