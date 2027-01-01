@@ -8,13 +8,7 @@ quoted question can be included. Check the selection before interpreting any rat
 Use only invented conversations during development. The scripted test runs with
 `uv run pytest -q tests/test_questions.py`. It checks the interface, not judge accuracy.
 
-After independent review is complete, the command pattern for a dedicated review is
-`evals judge RUN --version questions --split dev`. For agreement use
-`evals agree RUN --judge questions-qwen3.5-9b --with NAME-questions --split dev`.
-Use a review specifically about the quality of questions. General task success and
-automatic checks measure other things. Reserve the test split for final measurement.
-No accuracy estimates are available yet.
-
-Run `evals review shared-1 --as NAME --questions` to save question quality in
-`labels/NAME-questions.jsonl`. This leaves the original task labels untouched.
-Keep issue #5 open until independent question reviews and test split results are available.
+The question judge is built. We have not measured it against people's judgements
+of question quality. The existing reviews cover overall task success, so they cannot
+tell us how often the judge accepts a good question or catches a bad one.
+No further labelling round is planned, so we can't say whether it is good enough to use.
