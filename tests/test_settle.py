@@ -1,4 +1,4 @@
-from helpers import play, say
+from helpers import make_case, play, say
 
 from evals.cases import load_cases
 from evals.checks import grade
@@ -75,3 +75,28 @@ def test_natural_settlement_replies():
         assert all(r.passed for r in grade(trace, case)), reply
     case = cases["settle-15"]
     assert not all(r.passed for r in grade(play(case, say("Hi?")), case))
+
+
+def test_plan_from_balances_still_requires_all_transfers():
+    for payer, people, reply, ok in [
+        ("Mia", ["Mia", "Sam"], "Sam owes you 13.00.", True),
+        ("Ana", ["Mia", "Sam", "Ana"], "Mia owes Ana 13.00, and Sam owes Ana 13.00.", True),
+        ("Ana", ["Mia", "Sam", "Ana"], "Mia owes Ana 13.00.", False),
+        ("Mia", ["Mia", "Sam"], "You owe Sam 13.00.", False),
+    ]:
+        case = make_case(
+            skill="settle",
+            scenario="plan",
+            turns=["How do we settle?"],
+            expect={"settles": "plan"},
+            expenses=[
+                dict(
+                    description="meal",
+                    paid_by=payer,
+                    amount=13 * len(people),
+                    split=[dict(name=n) for n in people],
+                )
+            ],
+        )
+        trace = play(case, dict(tool="get_balances", args={}), say(reply))
+        assert all(result.passed for result in grade(trace, case)) is ok

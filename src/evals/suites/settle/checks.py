@@ -10,8 +10,6 @@ from tally.ledger import format_amount, parse_amount
 def settles(trace, case, value):
     expected = case.ledger()
     if value == "plan":
-        if not any(s["tool"] == "suggest_payments" and "result" in s for s in trace.steps):
-            return "No settlement plan was requested."
         remaining = trace.reply.replace("**", "")
         remaining = re.sub(
             r"\b(\w+) and (\w+) should each pay (\w+ \d+(?:\.\d+)?)",

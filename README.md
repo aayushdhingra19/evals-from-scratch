@@ -93,25 +93,25 @@ never seen has been used once already.
 
 | Cases | v1 | v2 | fixed | broken | difference, 95% interval | McNemar |
 |---|---|---|---|---|---|---|
-| the half v2 wasn't written on (84) | 35 | 56 | 32 | 11 | +25 points, +11 to +39 | p = 0.002 |
-| the half v2 was worked on (77) | 32 | 55 | 31 | 8 | +30 points, +16 to +44 | p < 0.001 |
-| all (161) | 67 | 111 | 63 | 19 | +27 points, +17 to +37 | p < 0.001 |
+| the half v2 wasn't written on (84) | 35 | 57 | 33 | 11 | +26 points, +12 to +40 | p = 0.001 |
+| the half v2 was worked on (77) | 32 | 56 | 31 | 7 | +31 points, +17 to +45 | p < 0.001 |
+| all (161) | 67 | 113 | 64 | 18 | +29 points, +18 to +39 | p < 0.001 |
 | balances (39) | 10 | 31 | 22 | 1 | +54 points, +36 to +69 | p < 0.001 |
 | expenses (85) | 39 | 69 | 38 | 8 | +35 points, +21 to +48 | p < 0.001 |
 | corrections (12) | 0 | 1 | 1 | 0 | +8 points, 0 to +25 | p = 1 |
-| settle (25) | 18 | 10 | 2 | 10 | -32 points, -56 to -8 | p = 0.04 |
-| the 37 new cases | 18 | 11 | 3 | 10 | -19 points, -38 to 0 | p = 0.09 |
-| the 37, the half v2 wasn't written on (20) | 10 | 5 | 1 | 6 | -25 points, -50 to 0 | p = 0.13 |
+| settle (25) | 18 | 12 | 3 | 9 | -24 points, -48 to 0 | p = 0.15 |
+| the 37 new cases | 18 | 13 | 4 | 9 | -14 points, -32 to +5 | p = 0.27 |
+| the 37, the half v2 wasn't written on (20) | 10 | 6 | 2 | 6 | -20 points, -45 to +5 | p = 0.29 |
 
-The first row is much weaker without the checks that only look at wording: 52 against 56 of 84
-(17 fixed, 13 broken, -8 to +18 points, p = 0.58). On the new cases v2 does worse with or without
+The first row is much weaker without the checks that only look at wording: 52 against 57 of 84
+(18 fixed, 13 broken, -7 to +19 points, p = 0.47). On the new cases v2 does worse with or without
 them. One reason is its rule to call the user "you": in 8 repayment cases v2 put "you" into the tool
 call as a name, and the ledger rejected it. v1 never did. Neither prompt can really correct an
 expense, because Tally rarely looks up the expenses first and often asks the user for an id.
 
-The settle check wants a call to `suggest_payments`. In `settle-22` and `settle-24`, v2 read the
-balances and named the right transfers, and the check still fails both. The numbers above count them
-as failures. Counted as passes, v2 would have 12 of the 25 settle cases and 57 of the 84.
+We regraded both saved runs after removing the requirement to call `suggest_payments`.
+The check now accepts correct transfers from balances as long as the ledger stays unchanged.
+Two v2 outcomes changed from fail to pass. All other outcomes stayed the same.
 
 On the 124 old cases the new tools made no clear difference: v1 went from 52 to 49 and v2 from 106
 to 100.
